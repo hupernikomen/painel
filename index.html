@@ -730,13 +730,54 @@
       return papel || "—";
     }
 
-    function statusPremium(ig) {
-      const expira = paraMs(ig?.dataExpiracaoPremium);
-      if (ig?.isPremium) {
-        if (expira && expira < Date.now()) return { rotulo: "Premium expirado", classe: "perigo", expira };
-        return { rotulo: "Premium", classe: "ok", expira };
+    // Status de liberação de relatórios — igual ao app (planoRegras.js:
+    // avaliarStatusRelatorioIgreja + reports_srv.js: formatarMensagemStatusRelatorio).
+    // É o texto que aparece abaixo do calendário em Reports: "Acesso vitalício",
+    // "N dias restantes de liberação de relatórios." ou o aviso de prazo encerrado.
+    function isPlanoVitalicio(ig) {
+      const temFlag = Boolean(ig?.acessoVitalicio || ig?.vitalicio || ig?.relatorioVitalicio);
+      const expiraNulo =
+        Object.prototype.hasOwnProperty.call(ig || {}, "relatorioExpiraEm") &&
+        ig.relatorioExpiraEm === null;
+      return temFlag || expiraNulo;
+    }
+
+    function obterExpiracaoRelatorioMs(ig) {
+      const raw = ig?.relatorioExpiraEm ?? ig?.expiraRelatorioEm ?? ig?.liberadoRelatorioAte ?? 0;
+      return paraMs(raw);
+    }
+
+    function obterCriacaoIgrejaMs(ig) {
+      const raw = ig?.createdAt ?? ig?.criadoEm ?? ig?.dataCriacao ?? ig?.reg ?? 0;
+      return paraMs(raw);
+    }
+
+    // modo: "VITALICIO" | "LIBERADO" | "ENCERRADO".
+    // rotulo é a forma curta (etiqueta na lista); mensagem é o texto completo do app.
+    function statusRelatorio(ig) {
+      if (isPlanoVitalicio(ig)) {
+        return { modo: "VITALICIO", rotulo: "Acesso vitalício", classe: "ok", mensagem: "Acesso vitalício" };
       }
-      return { rotulo: "Sem premium", classe: "", expira };
+      const agora = Date.now();
+      const expira = obterExpiracaoRelatorioMs(ig);
+      if (expira > 0) {
+        if (expira > agora) {
+          const dias = Math.max(1, Math.ceil((expira - agora) / (24 * 60 * 60 * 1000)));
+          const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
+          return { modo: "LIBERADO", rotulo: texto, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
+        }
+        return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
+      }
+      const criacao = obterCriacaoIgrejaMs(ig);
+      if (criacao > 0) {
+        const fimGratis = criacao + 90 * 24 * 60 * 60 * 1000;
+        if (fimGratis > agora) {
+          const dias = Math.max(1, Math.ceil((fimGratis - agora) / (24 * 60 * 60 * 1000)));
+          const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
+          return { modo: "LIBERADO", rotulo: texto, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
+        }
+      }
+      return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
     }
 
     function igrejaDeId(id, mapa) {
@@ -825,7 +866,7 @@
       const linhasIgreja = igrejas
         .map((ig) => {
           const ult = ultimoPorIgreja[ig.id];
-          const prem = statusPremium(ig);
+          const rel = statusRelatorio(ig);
           // Data de criação da igreja: usada como última atividade quando não há
           // nenhum registro — igual ao servidor. 0 = não determinável.
           const criacao = Math.max(
@@ -838,6 +879,10 @@
           // Só é "sem movimento" quando a data é conhecida E passou de 30 dias
           // (estritamente mais) — igual à regra que a limpeza das 03:00 aplica.
           const semMovimento = Boolean(ultimaAtividade) && (agora - ultimaAtividade > LIMITE_MS);
+          // Dias de inatividade (0 = movimento hoje). null = data indeterminável.
+          const diasInatividade = ultimaAtividade
+            ? Math.max(0, Math.floor((agora - ultimaAtividade) / (24 * 60 * 60 * 1000)))
+            : null;
           return {
             id: ig.id,
             nome: ig.nome || "Igreja",
@@ -847,9 +892,11 @@
             ultimoItem: ult?.item || null,
             criacao,
             exclusao: paraMs(ig.exclusaoPrevistaEm),
-            premium: prem.rotulo,
-            premiumClasse: prem.classe,
-            premiumExpira: prem.expira,
+            relatorio: rel.rotulo,
+            relatorioClasse: rel.classe,
+            relatorioModo: rel.modo,
+            relatorioMensagem: rel.mensagem,
+            diasInatividade,
             semMovimento,
           };
         })
@@ -1020,9 +1067,10 @@
     function filtrarIgrejas(prep) {
       const busca = filtros.igrejaBusca.trim().toLowerCase();
       return prep.linhasIgreja.filter((ig) => {
-        if (filtros.igrejaStatus === "premium" && ig.premium !== "Premium") return false;
+        if (filtros.igrejaStatus === "vitalicio" && ig.relatorioModo !== "VITALICIO") return false;
+        if (filtros.igrejaStatus === "liberado" && ig.relatorioModo !== "LIBERADO") return false;
+        if (filtros.igrejaStatus === "encerrado" && ig.relatorioModo !== "ENCERRADO") return false;
         if (filtros.igrejaStatus === "exclusao" && !ig.exclusao) return false;
-        if (filtros.igrejaStatus === "sem-premium" && ig.premium === "Premium") return false;
         if (busca && !ig.nome.toLowerCase().includes(busca)) return false;
         return true;
       });
@@ -1040,9 +1088,9 @@
             '<div class="avatar">' + esc(iniciais(ig.nome)) + "</div>" +
             '<div class="corpo">' +
             '<div class="titulo">' + esc(ig.nome) + "</div>" +
-            '<div class="detalhe">' + ig.membros + " membro(s) · último movimento " + esc(fmtDataCurta(ig.ultimo)) + "</div>" +
+            '<div class="detalhe">' + ig.membros + " membro(s) · " + (ig.ultimo ? "último movimento " + esc(fmtDataCurta(ig.ultimo)) : (ig.criacao ? "criada em " + esc(fmtDataCurta(ig.criacao)) : "sem movimento registrado")) + (ig.diasInatividade > 0 ? " · " + ig.diasInatividade + (ig.diasInatividade === 1 ? " dia sem movimento" : " dias sem movimento") : "") + "</div>" +
             '<div class="etiquetas">' +
-            '<span class="etiqueta ' + ig.premiumClasse + '">' + esc(ig.premium) + "</span>" +
+            '<span class="etiqueta ' + ig.relatorioClasse + '">' + esc(ig.relatorio) + "</span>" +
             (ig.exclusao ? '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>" : "") +
             (ig.semMovimento ? '<span class="etiqueta">Sem movimento</span>' : "") +
             "</div>" +
@@ -1062,9 +1110,10 @@
       html += '<div class="filtros">';
       const opcoes = [
         ["todas", "Todas"],
-        ["premium", "Premium"],
+        ["vitalicio", "Vitalício"],
+        ["liberado", "Liberado"],
+        ["encerrado", "Prazo encerrado"],
         ["exclusao", "Exclusão agendada"],
-        ["sem-premium", "Sem premium"],
       ];
       opcoes.forEach(([valor, rotulo]) => {
         html += '<button type="button" class="filtro' + (filtros.igrejaStatus === valor ? " ativo" : "") + '" data-filtro-igreja="' + valor + '">' + rotulo + "</button>";
@@ -1090,15 +1139,16 @@
       html += '<div class="saldo-rotulo">Saldo da igreja</div>';
       html += '<div class="saldo-grande">' + dinheiro.format(ig.saldo) + "</div>";
       html += '<div class="info-lista">';
-      html += '<div class="info-linha"><span class="chave">Status Premium</span><span class="valor">' + esc(ig.premium) + (ig.premiumExpira ? " · até " + esc(fmtDataCurta(ig.premiumExpira)) : "") + "</span></div>";
+      html += '<div class="info-linha"><span class="chave">Relatórios</span><span class="valor">' + esc(ig.relatorioMensagem) + "</span></div>";
       html += '<div class="info-linha"><span class="chave">Último movimento</span><span class="valor">' + (ult ? esc(ult.descricao || ult.tipo || "—") + " · " + esc(fmtData(ig.ultimo)) : (ig.criacao ? "Criação · " + esc(fmtData(ig.criacao)) : "Nenhum")) + "</span></div>";
       if (ult) {
         html += '<div class="info-linha"><span class="chave">Valor do último</span><span class="valor">' + dinheiro.format(valorDoRegistro(ult)) + "</span></div>";
       }
+      html += '<div class="info-linha"><span class="chave">Dias sem movimento</span><span class="valor">' + (ig.diasInatividade != null ? ig.diasInatividade + (ig.diasInatividade === 1 ? " dia" : " dias") : "—") + "</span></div>";
       html += '<div class="info-linha"><span class="chave">Exclusão agendada</span><span class="valor' + (ig.exclusao ? " perigo" : "") + '">' + (ig.exclusao ? esc(fmtData(ig.exclusao)) : "Não") + "</span></div>";
       html += "</div>";
       html += '<div class="etiquetas">';
-      html += '<span class="etiqueta ' + ig.premiumClasse + '">' + esc(ig.premium) + "</span>";
+      html += '<span class="etiqueta ' + ig.relatorioClasse + '">' + esc(ig.relatorio) + "</span>";
       if (ig.exclusao) html += '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>";
       if (ig.semMovimento) html += '<span class="etiqueta">Sem movimento há ' + DIAS_SEM_MOVIMENTO + "+ dias</span>";
       html += "</div>";
