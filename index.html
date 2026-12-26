@@ -764,7 +764,8 @@
         if (expira > agora) {
           const dias = Math.max(1, Math.ceil((expira - agora) / (24 * 60 * 60 * 1000)));
           const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
-          return { modo: "LIBERADO", rotulo: texto, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
+          const rotulo = dias + (dias === 1 ? " dia de relatórios" : " dias de relatórios");
+          return { modo: "LIBERADO", rotulo, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
         }
         return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
       }
@@ -774,10 +775,22 @@
         if (fimGratis > agora) {
           const dias = Math.max(1, Math.ceil((fimGratis - agora) / (24 * 60 * 60 * 1000)));
           const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
-          return { modo: "LIBERADO", rotulo: texto, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
+          const rotulo = dias + (dias === 1 ? " dia de relatórios" : " dias de relatórios");
+          return { modo: "LIBERADO", rotulo, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
         }
       }
       return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
+    }
+
+    // Fim do período pago, em ms (0 = nenhum pagamento ativo). O período
+    // gratuito de 90 dias NÃO protege: só conta pagamento — relatório pago
+    // (relatorioExpiraEm no futuro + marcador de pagamento) ou premium
+    // ativo. Mesma regra do servidor (excluirIgrejasInativas).
+    function fimPagamentoAtivoMs(ig) {
+      const jaPagouRelatorio = Boolean(ig?.ultimoPagamentoRelatorioEm || ig?.valorUltimoPagamentoRelatorio);
+      const fimRelatorio = jaPagouRelatorio ? paraMs(ig?.relatorioExpiraEm) : 0;
+      const fimPremium = ig?.isPremium ? paraMs(ig?.dataExpiracaoPremium) : 0;
+      return Math.max(fimRelatorio, fimPremium);
     }
 
     function igrejaDeId(id, mapa) {
@@ -876,13 +889,26 @@
             paraMs(ig.reg)
           );
           const ultimaAtividade = ult ? ult.ts : criacao;
-          // Só é "sem movimento" quando a data é conhecida E passou de 30 dias
-          // (estritamente mais) — igual à regra que a limpeza das 03:00 aplica.
-          const semMovimento = Boolean(ultimaAtividade) && (agora - ultimaAtividade > LIMITE_MS);
+          // Regra de exclusão (igual ao servidor): só é "sem movimento" quando
+          // a inatividade passa de 30 dias (estritamente) E a igreja não está
+          // protegida — acesso vitalício nunca é excluído, e pagamento ativo
+          // adia a exclusão até o fim do pagamento. O período grátis de 90
+          // dias NÃO protege: igreja inativa nele é excluída mesmo assim.
+          const vitalicia = isPlanoVitalicio(ig);
+          const fimPagamento = fimPagamentoAtivoMs(ig);
+          const protegida = vitalicia || fimPagamento > agora;
+          const semMovimento = Boolean(ultimaAtividade) && (agora - ultimaAtividade > LIMITE_MS) && !protegida;
           // Dias de inatividade (0 = movimento hoje). null = data indeterminável.
           const diasInatividade = ultimaAtividade
             ? Math.max(0, Math.floor((agora - ultimaAtividade) / (24 * 60 * 60 * 1000)))
             : null;
+          const exclusaoInfo = vitalicia
+            ? "Nunca — acesso vitalício"
+            : fimPagamento > agora
+            ? "Após " + fmtDataCurta(fimPagamento) + " (fim do pagamento)"
+            : semMovimento
+            ? "Na próxima varredura (03:00)"
+            : "Não — dentro do prazo de 30 dias";
           return {
             id: ig.id,
             nome: ig.nome || "Igreja",
@@ -897,6 +923,9 @@
             relatorioModo: rel.modo,
             relatorioMensagem: rel.mensagem,
             diasInatividade,
+            vitalicia,
+            fimPagamento,
+            exclusaoInfo,
             semMovimento,
           };
         })
@@ -1145,6 +1174,7 @@
         html += '<div class="info-linha"><span class="chave">Valor do último</span><span class="valor">' + dinheiro.format(valorDoRegistro(ult)) + "</span></div>";
       }
       html += '<div class="info-linha"><span class="chave">Dias sem movimento</span><span class="valor">' + (ig.diasInatividade != null ? ig.diasInatividade + (ig.diasInatividade === 1 ? " dia" : " dias") : "—") + "</span></div>";
+      html += '<div class="info-linha"><span class="chave">Exclusão por inatividade</span><span class="valor">' + esc(ig.exclusaoInfo) + "</span></div>";
       html += '<div class="info-linha"><span class="chave">Exclusão agendada</span><span class="valor' + (ig.exclusao ? " perigo" : "") + '">' + (ig.exclusao ? esc(fmtData(ig.exclusao)) : "Não") + "</span></div>";
       html += "</div>";
       html += '<div class="etiquetas">';
