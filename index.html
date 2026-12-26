@@ -3,729 +3,620 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Painel · Tesouraria (Dark)</title>
+  <title>Tig · Gestão</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    /* Identidade: tinta quente + caramelo. Nada de slate/emerald. */
     :root {
-      --bg-body: #0f172a;       /* Slate 900 */
-      --bg-surface: #1e293b;    /* Slate 800 */
-      --bg-card: #182238;       /* Slate 800, um pouco mais fundo que a superfície */
-      --bg-input: #0f172a;      /* Slate 900 */
-      --border: #334155;        /* Slate 700 */
-      --border-soft: #263449;   /* Borda mais suave para divisórias internas */
-
-      --text-main: #f8fafc;     /* Slate 50 */
-      --text-muted: #94a3b8;    /* Slate 400 */
-      --text-light: #64748b;    /* Slate 500 */
-
-      --primary: #10b981;       /* Emerald 500 */
-      --primary-dark: #059669;  /* Emerald 600 */
-      --primary-light: rgba(16, 185, 129, 0.15);
-
-      --blue: #60a5fa;          /* Azul suave para destaques secundários */
-      --blue-light: rgba(96, 165, 250, 0.14);
-
-      --danger: #ef4444;        /* Red 500 */
-      --danger-light: rgba(239, 68, 68, 0.15);
-
-      --warning: #f59e0b;       /* Amber 500 */
-      --warning-light: rgba(245, 158, 11, 0.15);
-
-      --radius-sm: 10px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-
-      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
-      --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+      --bg: #141110;
+      --panel: #1d1915;
+      --raised: #26211b;
+      --line: #353025;
+      --line-soft: #2a251d;
+      --ink: #f3ede2;
+      --muted: #a89e8c;
+      --faint: #6f6656;
+      --accent: #e2a63d;
+      --accent-ink: #221806;
+      --accent-soft: rgba(226, 166, 61, 0.13);
+      --danger: #e2604d;
+      --danger-soft: rgba(226, 96, 77, 0.12);
+      --sage: #9db98a;
+      --sage-soft: rgba(157, 185, 138, 0.12);
+      --r-lg: 20px;
+      --r-md: 14px;
+      --r-sm: 10px;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { margin: 0; padding: 0; }
 
     body {
-      margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg-body);
-      color: var(--text-main);
+      font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
     }
 
-    /* Header Mobile */
-    .top-header {
+    button { font-family: inherit; border: 0; background: none; cursor: pointer; color: inherit; }
+    input, select { font-family: inherit; }
+
+    .hidden { display: none !important; }
+
+    body.sem-login .topo,
+    body.sem-login .drawer,
+    body.sem-login .veu { display: none !important; }
+
+    /* ---------- Topo ---------- */
+    .topo {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-    }
-
-    .top-container {
+      z-index: 40;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      max-width: 720px;
-      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+      background: rgba(20, 17, 16, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line-soft);
     }
 
-    .brand-section {
+    .topo .marca {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
+      flex: 1;
     }
 
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-      color: white;
-      border-radius: var(--radius-sm);
+    .marca-simbolo {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
       display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .marca-texto { min-width: 0; }
+    .marca-texto strong { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.15; }
+    .marca-texto span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-icone {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
+    .btn-icone:active { background: var(--raised); color: var(--ink); }
 
-    .brand-info {
-      min-width: 0;
+    /* ---------- Menu lateral (drawer) ---------- */
+    .veu {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
     }
+    .veu.aberto { opacity: 1; pointer-events: auto; }
 
-    .brand-info h1 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-main);
-      line-height: 1.2;
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 272px;
+      max-width: 84vw;
+      z-index: 70;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-102%);
+      transition: transform 0.22s ease;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
     }
+    .drawer.aberto { transform: translateX(0); }
 
-    .brand-info .user-email {
-      margin: 2px 0 0;
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .top-actions {
+    .drawer-cab {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
+      justify-content: space-between;
+      padding: 2px 4px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      margin-bottom: 10px;
+    }
+    .drawer-cab strong { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 12px 12px;
+      border-radius: var(--r-md);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .nav-item svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .nav-item:active { background: var(--raised); }
+    .nav-item.ativo { background: var(--accent-soft); color: var(--accent); }
+    .nav-item .rotulo { flex: 1; min-width: 0; }
+
+    .contador {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 11px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .contador.neutro { background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+
+    .drawer-pe {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .drawer-pe .email { font-size: 12px; color: var(--muted); word-break: break-all; line-height: 1.4; }
+    .drawer-pe .btn-sair {
+      margin-top: 10px;
+      width: 100%;
+      height: 42px;
+      border-radius: var(--r-md);
+      border: 1px solid rgba(226, 96, 77, 0.35);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13.5px;
+      font-weight: 700;
     }
 
-    /* Conteúdo Principal */
+    /* ---------- Estrutura ---------- */
+    .casca { display: flex; flex-direction: column; min-height: 100vh; }
+
     main {
       flex: 1;
       width: 100%;
       max-width: 720px;
       margin: 0 auto;
-      padding: 16px;
-      padding-bottom: max(80px, calc(65px + env(safe-area-inset-bottom)));
+      padding: 20px 16px max(32px, env(safe-area-inset-bottom));
     }
 
-    /* Bottom Navigation Bar */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: rgba(30, 41, 59, 0.9);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
+    /* ---------- Títulos ---------- */
+    .titulo-pagina { margin: 2px 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.6px; }
+    .subtitulo-pagina { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 
-    .tabs {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      height: 56px;
-      max-width: 720px;
-      margin: 0 auto;
+    .titulo-secao {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin: 26px 0 10px;
     }
+    .titulo-secao:first-child { margin-top: 0; }
 
-    .tab {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      height: 100%;
-      border: 0;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 10px;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 0;
-      transition: color 0.15s ease;
+    /* ---------- Login ---------- */
+    .login-envolve { padding-top: 48px; max-width: 400px; margin: 0 auto; }
+    .login {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 30px 22px 24px;
+      text-align: center;
     }
-
-    .tab svg {
-      width: 20px;
-      height: 20px;
-      transition: transform 0.15s ease;
-    }
-
-    .tab.active {
-      color: var(--primary);
-      font-weight: 700;
-    }
-
-    .tab.active svg {
-      transform: translateY(-1px);
-    }
-
-    /* Botões */
-    button {
-      font-family: 'Inter', sans-serif;
-      border: 0;
-      cursor: pointer;
-      user-select: none;
-    }
+    .login .marca-simbolo { width: 52px; height: 52px; font-size: 26px; border-radius: 16px; margin: 0 auto 16px; }
+    .login h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+    .login p { margin: 0 0 22px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 
     .btn {
-      height: 36px;
-      padding: 0 12px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-      background: #273548;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #0f172a;
-    }
-
-    .btn-primary:active {
-      background: var(--primary-dark);
-    }
-
-    .btn-danger {
-      background: var(--danger-light);
-      border-color: rgba(239, 68, 68, 0.3);
-      color: #f87171;
-    }
-
-    .btn-block {
-      width: 100%;
-      height: 48px;
-      font-size: 15px;
-      border-radius: var(--radius-md);
-    }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-sm);
-      background: #0f172a;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .icon-btn:active {
-      background: var(--danger-light);
-      color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-
-    /* Tela de Login */
-    .login-container {
-      padding-top: 40px;
-    }
-
-    .login {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 28px 20px;
-      text-align: center;
-      box-shadow: var(--shadow-md);
-    }
-
-    .login-logo {
-      width: 48px;
-      height: 48px;
-      background: var(--primary-light);
-      color: var(--primary);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 16px;
-    }
-
-    .login h2 {
-      margin: 0 0 8px;
-      font-size: 18px;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: var(--r-md);
+      font-size: 14px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: var(--raised);
+      color: var(--ink);
     }
+    .btn:active { transform: scale(0.98); }
+    .btn-acento { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-perigo { background: var(--danger-soft); border-color: rgba(226, 96, 77, 0.35); color: var(--danger); }
+    .btn-largo { width: 100%; }
 
-    .login p {
-      margin: 0 0 20px;
-      color: var(--text-muted);
-      font-size: 13px;
-      line-height: 1.4;
+    /* ---------- Avisos ---------- */
+    .aviso {
+      border-radius: var(--r-md);
+      padding: 13px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
     }
+    .aviso svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+    .aviso.ok { background: var(--sage-soft); color: var(--sage); }
+    .aviso.alerta { background: var(--accent-soft); color: var(--accent); }
+    .aviso.erro { background: var(--danger-soft); color: var(--danger); }
 
-    /* KPIs */
-    .kpis {
+    /* ---------- Estatísticas ---------- */
+    .grade-numeros {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 16px;
     }
-
-    .kpi {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      box-shadow: var(--shadow-sm);
+    .numero {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 14px 14px 12px;
     }
+    .numero.grande { grid-column: 1 / -1; }
+    .numero label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .numero strong { display: block; margin-top: 5px; font-size: 26px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
+    .numero.grande strong { font-size: 32px; }
+    .numero small { display: block; margin-top: 3px; font-size: 12px; color: var(--faint); }
+    .numero.alerta { border-color: rgba(226, 166, 61, 0.45); }
+    .numero.alerta strong { color: var(--accent); }
 
-    .kpi label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+    /* ---------- Painel de linhas ---------- */
+    .painel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      overflow: hidden;
     }
-
-    .kpi strong {
-      display: block;
-      margin-top: 4px;
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--text-main);
-      letter-spacing: -0.5px;
-    }
-
-    .kpi.warn {
-      border-color: rgba(245, 158, 11, 0.4);
-      background: rgba(245, 158, 11, 0.08);
-    }
-
-    .kpi.warn strong { color: var(--warning); }
-
-    /* Banners */
-    .banner {
-      border-radius: var(--radius-sm);
-      padding: 12px;
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 16px;
+    .linha {
       display: flex;
       align-items: center;
-      gap: 8px;
-      line-height: 1.3;
-    }
-
-    .banner.ok { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; }
-    .banner.warn { background: var(--warning-light); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; }
-    .banner.err { background: var(--danger-light); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; }
-
-    .section-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 10px;
-    }
-
-    /* Cards */
-    .stack { display: flex; flex-direction: column; gap: 10px; }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .card.clicavel { cursor: pointer; }
-    .card.clicavel:active { background: #1c2942; }
-
-    .card-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
       gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line-soft);
     }
+    .linha:last-child { border-bottom: 0; }
+    button.linha:active { background: var(--raised); }
+    .linha .corpo { flex: 1; min-width: 0; }
+    .linha .titulo { font-size: 14.5px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+    .linha .detalhe { margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.35; word-break: break-word; }
+    .linha .lateral { text-align: right; flex-shrink: 0; }
+    .linha .valor { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
+    .linha .valor.entrada { color: var(--sage); }
+    .linha .valor.saida { color: var(--danger); }
+    .linha .meta { margin-top: 3px; font-size: 11.5px; color: var(--faint); }
+    .chevron { color: var(--faint); flex-shrink: 0; }
 
-    .card-body { flex: 1; min-width: 0; }
-
-    .card-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-main);
-      line-height: 1.3;
-      word-break: break-word;
-    }
-
-    .card-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.3;
-      word-break: break-word;
-    }
-
-    .card-foot {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-soft);
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: var(--raised);
+      border: 1px solid var(--line);
+      color: var(--accent);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .card-valor {
-      font-weight: 700;
-      color: var(--text-main);
-      font-size: 14px;
-    }
-
-    .valor-pos { color: #34d399; font-weight: 700; }
-    .valor-neg { color: #f87171; font-weight: 700; }
-
-    .card-seta {
-      color: var(--text-light);
-      font-size: 18px;
-      line-height: 1;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
       flex-shrink: 0;
-      padding-top: 2px;
+      text-transform: uppercase;
     }
 
-    /* Badges */
-    .pill {
+    /* ---------- Etiquetas ---------- */
+    .etiqueta {
       display: inline-flex;
       align-items: center;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #0f172a;
-      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--raised);
+      border: 1px solid var(--line);
       font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: var(--muted);
       white-space: nowrap;
     }
+    .etiqueta.acento { background: var(--accent-soft); border-color: rgba(226, 166, 61, 0.4); color: var(--accent); }
+    .etiqueta.perigo { background: var(--danger-soft); border-color: rgba(226, 96, 77, 0.4); color: var(--danger); }
+    .etiqueta.ok { background: var(--sage-soft); border-color: rgba(157, 185, 138, 0.35); color: var(--sage); }
+    .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
-    .pill.alert {
-      background: var(--warning-light);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-
-    .pill.premium {
-      background: var(--primary-light);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .pill.admin {
-      background: var(--primary-light);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .pill.tesoureiro {
-      background: var(--blue-light);
-      color: var(--blue);
-      border: 1px solid rgba(96, 165, 250, 0.3);
-    }
-
-    .pill.fiscal {
-      background: var(--warning-light);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-
-    .empty {
-      background: var(--bg-surface);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-md);
-      padding: 32px 16px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-
-    .hidden { display: none !important; }
-
-    /* Busca e filtros */
-    .ferramentas {
-      margin-bottom: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
+    /* ---------- Busca e filtros ---------- */
     .busca {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 0 12px;
-      height: 42px;
-      color: var(--text-muted);
+      gap: 9px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 0 13px;
+      height: 44px;
+      margin-bottom: 10px;
     }
-
+    .busca svg { width: 17px; height: 17px; color: var(--faint); flex-shrink: 0; }
     .busca input {
+      flex: 1;
+      min-width: 0;
+      background: none;
       border: 0;
       outline: 0;
-      background: transparent;
-      font: 400 14px 'Inter', sans-serif;
-      color: var(--text-main);
-      width: 100%;
+      color: var(--ink);
+      font-size: 14px;
     }
+    .busca input::placeholder { color: var(--faint); }
 
-    .busca input::placeholder { color: var(--text-light); }
-
-    .chips {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .chips::-webkit-scrollbar { display: none; }
-
-    .chip {
-      flex-shrink: 0;
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      color: var(--text-muted);
-      font: 600 12px 'Inter', sans-serif;
-    }
-
-    .chip.active {
-      background: var(--primary-light);
-      border-color: rgba(16, 185, 129, 0.45);
-      color: #34d399;
-    }
-
-    .filtro-select {
-      height: 42px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-input);
-      color: var(--text-main);
-      font: 500 13px 'Inter', sans-serif;
-      padding: 0 10px;
-      width: 100%;
-    }
-
-    .contagem {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin: 0 0 10px;
-    }
-
-    /* Detalhe da igreja */
-    .voltar {
-      border: 0;
-      background: transparent;
-      color: var(--primary);
-      font: 600 14px 'Inter', sans-serif;
-      padding: 4px 0 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .detalhe-head {
-      margin-bottom: 16px;
-    }
-
-    .detalhe-head h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-      line-height: 1.3;
-      word-break: break-word;
-    }
-
-    .detalhe-head .pills {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .detalhe-secao {
-      margin-top: 20px;
-    }
-
-    .danger-zone {
-      margin-top: 20px;
-    }
-
-    /* Modal / Bottom Sheet */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 50;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 720px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-top-left-radius: var(--radius-lg);
-      border-top-right-radius: var(--radius-lg);
-      padding: 20px 20px max(20px, env(safe-area-inset-bottom));
-      box-shadow: 0 -10px 25px rgba(0,0,0,0.5);
-      animation: slideUp 0.2s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-
-    .modal h3 {
-      margin: 0 0 6px;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .modal p {
-      margin: 0 0 16px;
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .modal-actions {
+    .filtros {
       display: flex;
       gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
     }
+    .filtros::-webkit-scrollbar { display: none; }
+    .filtro {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .filtro.ativo { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-    .modal-actions .btn {
+    select.campo {
+      width: 100%;
       height: 44px;
-      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      color: var(--ink);
       font-size: 14px;
-      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      margin-bottom: 10px;
+      outline: 0;
     }
 
-    /* Telas maiores: o conteúdo respira, as listas viram 2 colunas */
-    @media (min-width: 760px) {
-      main { max-width: 960px; padding: 24px; padding-bottom: max(96px, calc(65px + env(safe-area-inset-bottom))); }
-      .top-container { max-width: 960px; }
-      .tabs { max-width: 960px; }
-      .stack.duas-colunas {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-items: start;
+    /* ---------- Grade de seções (início) ---------- */
+    .grade-secoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cartao-secao {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 16px 14px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 118px;
+    }
+    .cartao-secao:active { background: var(--raised); }
+    .cartao-secao .icone {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cartao-secao .icone svg { width: 19px; height: 19px; }
+    .cartao-secao strong { font-size: 14.5px; font-weight: 800; letter-spacing: -0.2px; }
+    .cartao-secao span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+    /* ---------- Detalhe da igreja ---------- */
+    .voltar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 4px 0;
+      margin-bottom: 10px;
+    }
+    .quadro-detalhe {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 16px;
+    }
+    .quadro-detalhe .saldo-grande { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+    .quadro-detalhe .saldo-rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .info-lista { margin-top: 14px; border-top: 1px solid var(--line-soft); }
+    .info-linha {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 13.5px;
+    }
+    .info-linha:last-child { border-bottom: 0; }
+    .info-linha .chave { color: var(--muted); flex-shrink: 0; }
+    .info-linha .valor { text-align: right; font-weight: 700; word-break: break-word; }
+    .info-linha .valor.perigo { color: var(--danger); }
+
+    .zona-perigo { margin-top: 22px; }
+    .zona-perigo .btn { width: 100%; }
+
+    /* ---------- Vazio / carregando ---------- */
+    .vazio {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .vazio svg { width: 30px; height: 30px; color: var(--faint); margin-bottom: 10px; }
+    .carregando { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 13.5px; }
+
+    /* ---------- Modal (diálogo central) ---------- */
+    .modal-veio {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 22px 20px 18px;
+      animation: surgir 0.18s ease-out;
+    }
+    @keyframes surgir {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .modal p { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .modal-acoes { display: flex; gap: 10px; }
+    .modal-acoes .btn { flex: 1; }
+
+    /* ---------- Desktop ---------- */
+    @media (min-width: 900px) {
+      .casca { flex-direction: row; }
+      .topo { display: none; }
+      .veu { display: none; }
+      .drawer {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        transform: none;
+        flex-shrink: 0;
+        width: 264px;
       }
-      .kpis { grid-template-columns: repeat(4, 1fr); }
+      main { max-width: 860px; padding: 36px 32px 48px; margin: 0; }
+      .grade-numeros { grid-template-columns: repeat(4, 1fr); }
+      .numero.grande { grid-column: auto; }
+      .grade-secoes { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
 <body>
+  <div class="casca">
 
-  <!-- Header Fixo -->
-  <header class="top-header">
-    <div class="top-container">
-      <div class="brand-section">
-        <div class="brand-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        </div>
-        <div class="brand-info">
-          <h1>Tesouraria</h1>
-          <p class="user-email" id="quem">Acesso Restrito</p>
-        </div>
+    <!-- Menu lateral -->
+    <div class="veu" id="veu"></div>
+    <aside class="drawer" id="drawer" aria-label="Menu">
+      <div class="drawer-cab">
+        <strong>Menu</strong>
+        <button type="button" class="btn-icone" id="btnFecharMenu" aria-label="Fechar menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div class="top-actions" id="acoes"></div>
+      <nav id="navLista">
+        <button type="button" class="nav-item" data-secao="inicio">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="rotulo">Início</span>
+        </button>
+        <button type="button" class="nav-item" data-secao="igrejas">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg>
+          <span class="rotulo">Igrejas</span>
+          <span class="contador neutro" id="contIgrejas">0</span>
+        </button>
+        <button type="button" class="nav-item" data-secao="membros">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span class="rotulo">Membros</span>
+          <span class="contador neutro" id="contMembros">0</span>
+        </button>
+        <button type="button" class="nav-item" data-secao="lancamentos">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span class="rotulo">Lançamentos</span>
+        </button>
+        <button type="button" class="nav-item" data-secao="orfaos">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span class="rotulo">Órfãos</span>
+          <span class="contador hidden" id="contOrfaos">0</span>
+        </button>
+        <button type="button" class="nav-item" data-secao="relatorios">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span class="rotulo">Relatórios</span>
+          <span class="contador neutro" id="contRelatorios">0</span>
+        </button>
+      </nav>
+      <div class="drawer-pe">
+        <div class="email" id="emailUsuario">Acesso restrito</div>
+        <button type="button" class="btn-sair" id="btnSairMenu">Sair</button>
+      </div>
+    </aside>
+
+    <!-- Coluna principal -->
+    <div style="flex:1; min-width:0; display:flex; flex-direction:column;">
+      <header class="topo">
+        <button type="button" class="btn-icone" id="btnMenu" aria-label="Abrir menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="marca">
+          <div class="marca-simbolo">T</div>
+          <div class="marca-texto">
+            <strong>Tig · Gestão</strong>
+            <span id="quemTopo">Painel do administrador</span>
+          </div>
+        </div>
+        <button type="button" class="btn-icone" id="btnAtualizar" title="Atualizar dados" aria-label="Atualizar dados">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </header>
+
+      <main id="tela"></main>
     </div>
-  </header>
+  </div>
 
-  <!-- Conteúdo Principal -->
-  <main id="app"></main>
-
-  <!-- Navegação Inferior -->
-  <nav class="bottom-nav">
-    <div class="tabs hidden" id="tabs">
-      <button type="button" class="tab active" data-tab="resumo">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-        <span>Resumo</span>
-      </button>
-      <button type="button" class="tab" data-tab="igrejas">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg>
-        <span>Igrejas</span>
-      </button>
-      <button type="button" class="tab" data-tab="membros">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-        <span>Membros</span>
-      </button>
-      <button type="button" class="tab hidden" data-tab="orfaos" id="tabOrfaos">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-        <span>Órfãos</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Modal -->
-  <div id="modalRoot" class="modal-bg hidden">
-    <div class="modal">
-      <h3 id="modalTitle">Confirmar Ação</h3>
-      <p id="modalMsg">Tem certeza que deseja continuar?</p>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="modalCancel">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="modalOk">Excluir</button>
+  <!-- Confirmação (diálogo central) -->
+  <div id="modal" class="modal-veio hidden">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modalTitulo">Confirmar</h3>
+      <p id="modalTexto">Tem certeza?</p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="btnModalCancelar">Cancelar</button>
+        <button type="button" class="btn btn-perigo" id="btnModalConfirmar">Excluir</button>
       </div>
     </div>
   </div>
@@ -751,6 +642,7 @@
 
     const EMAILS_PERMITIDOS = ["hupcontato@gmail.com"];
     const QTD_ULTIMOS = 15;
+    const DIAS_SEM_MOVIMENTO = 30;
 
     const firebaseConfig = {
       apiKey: "AIzaSyDJFnhKXoUqKSIzsffYWkJ7qGIuEUhlUFs",
@@ -765,62 +657,64 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const root = document.getElementById("app");
-    const acoes = document.getElementById("acoes");
-    const quem = document.getElementById("quem");
-    const tabsEl = document.getElementById("tabs");
-    const tabOrfaos = document.getElementById("tabOrfaos");
-    const modalRoot = document.getElementById("modalRoot");
-    const modalTitle = document.getElementById("modalTitle");
-    const modalMsg = document.getElementById("modalMsg");
-    const modalCancel = document.getElementById("modalCancel");
-    const modalOk = document.getElementById("modalOk");
+    const MESES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-    let cache = { igrejas: [], membros: [], registros: [] };
-    let pendingAction = null;
-    let tabAtual = "resumo";
-    let detalheIgrejaId = null;
+    const tela = document.getElementById("tela");
+    const drawer = document.getElementById("drawer");
+    const veu = document.getElementById("veu");
+    const btnMenu = document.getElementById("btnMenu");
+    const btnFecharMenu = document.getElementById("btnFecharMenu");
+    const btnAtualizar = document.getElementById("btnAtualizar");
+    const btnSairMenu = document.getElementById("btnSairMenu");
+    const emailUsuario = document.getElementById("emailUsuario");
+    const quemTopo = document.getElementById("quemTopo");
+    const contIgrejas = document.getElementById("contIgrejas");
+    const contMembros = document.getElementById("contMembros");
+    const contOrfaos = document.getElementById("contOrfaos");
+    const contRelatorios = document.getElementById("contRelatorios");
+    const modal = document.getElementById("modal");
+    const modalTitulo = document.getElementById("modalTitulo");
+    const modalTexto = document.getElementById("modalTexto");
+    const btnModalCancelar = document.getElementById("btnModalCancelar");
+    const btnModalConfirmar = document.getElementById("btnModalConfirmar");
 
-    // Busca e filtros (vivem fora do render para não perder o foco ao digitar)
-    let buscaIgreja = "";
-    let filtroIgreja = "todas";
-    let buscaMembro = "";
-    let filtroPapel = "todos";
-    let filtroMembroIgreja = "todas";
-
-    const money = new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
-
-    // Rótulo do papel: o valor guardado no banco é curto ("admin",
-    // "tesoureiro", "fiscal"); na tela aparece o nome completo. O valor
-    // antigo "leitura" aparece como Conselheiro Fiscal, igual ao app.
-    const PAPEL_LABEL = {
-      admin: "Administrador",
-      tesoureiro: "Tesoureiro",
-      fiscal: "Conselheiro Fiscal",
-      leitura: "Conselheiro Fiscal",
+    let cache = { igrejas: [], membros: [], registros: [], partilhas: [] };
+    let secao = "inicio";
+    let igrejaAberta = null;
+    let confirmacaoPendente = null;
+    let filtros = {
+      igrejaBusca: "",
+      igrejaStatus: "todas",
+      membroBusca: "",
+      membroPapel: "todos",
+      membroIgreja: "todas",
     };
 
-    function labelPapel(papel) {
-      return PAPEL_LABEL[papel] || papel || "—";
-    }
+    const dinheiro = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-    function classePapel(papel) {
-      if (papel === "admin") return "admin";
-      if (papel === "tesoureiro") return "tesoureiro";
-      if (papel === "fiscal" || papel === "leitura") return "fiscal";
-      return "";
-    }
+    /* ---------- Utilidades ---------- */
 
-    function emailOk(user) {
+    function emailPermitido(user) {
       const e = String(user?.email || "").trim().toLowerCase();
       return EMAILS_PERMITIDOS.map((x) => x.toLowerCase()).includes(e);
     }
 
-    function dataTxt(ts) {
-      const n = Number(ts) || 0;
+    // Aceita número (ms), Timestamp do Firestore ({seconds} ou toMillis) e Date.
+    function paraMs(v) {
+      if (v == null) return 0;
+      if (typeof v === "number") return v;
+      if (typeof v === "string") {
+        const n = Number(v);
+        return Number.isNaN(n) ? 0 : n;
+      }
+      if (typeof v.toMillis === "function") return v.toMillis();
+      if (typeof v.seconds === "number") return v.seconds * 1000;
+      if (v instanceof Date) return v.getTime();
+      return 0;
+    }
+
+    function fmtData(ms) {
+      const n = Number(ms) || 0;
       if (!n) return "—";
       const d = new Date(n);
       if (Number.isNaN(d.getTime())) return "—";
@@ -833,21 +727,23 @@
       });
     }
 
-    // Só dia/mês/ano (para "Premium até ...")
-    function dataCurta(ts) {
-      const n = Number(ts) || 0;
-      if (!n) return "";
+    function fmtDataCurta(ms) {
+      const n = Number(ms) || 0;
+      if (!n) return "—";
       const d = new Date(n);
-      if (Number.isNaN(d.getTime())) return "";
-      return d.toLocaleDateString("pt-BR", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "2-digit",
-      });
+      if (Number.isNaN(d.getTime())) return "—";
+      return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
     }
 
-    function tsDe(item) {
-      return Number(item?.reg || item?.data || item?.createdAt || 0) || 0;
+    function fmtMesChave(chave) {
+      const m = String(chave || "").match(/^(\d{4})-(\d{2})$/);
+      if (!m) return String(chave || "—");
+      const mes = Number(m[2]);
+      return MESES_CURTO[mes - 1] + "/" + m[1];
+    }
+
+    function tsDoRegistro(item) {
+      return paraMs(item?.reg ?? item?.data ?? item?.createdAt ?? 0);
     }
 
     function esc(s) {
@@ -858,40 +754,65 @@
         .replace(/"/g, "&quot;");
     }
 
-    function valorRegistro(r) {
-      if (r?.tipoMovimento === "saida") {
-        return Number(r.valorPagoTotal || r.valorTotal || 0) || 0;
-      }
+    function ehSaida(r) {
+      return r?.tipoMovimento === "saida";
+    }
+
+    function valorDoRegistro(r) {
+      if (ehSaida(r)) return Number(r.valorPagoTotal || r.valorTotal || 0) || 0;
       return Number(r.valorRecebidoTotal || r.valorTotal || 0) || 0;
     }
 
-    function nomeIgrejaPorId(id, mapa) {
+    function iniciais(nome) {
+      const partes = String(nome || "?").trim().split(/\s+/).filter(Boolean);
+      if (!partes.length) return "?";
+      if (partes.length === 1) return partes[0].slice(0, 2);
+      return (partes[0][0] + partes[partes.length - 1][0]);
+    }
+
+    // O valor antigo "leitura" aparece como Conselheiro Fiscal, igual ao app.
+    function rotuloPapel(papel) {
+      const p = String(papel || "").toLowerCase();
+      if (p === "admin") return "Administrador";
+      if (p === "tesoureiro") return "Tesoureiro";
+      if (p === "fiscal" || p === "leitura") return "Conselheiro Fiscal";
+      return papel || "—";
+    }
+
+    function statusPremium(ig) {
+      const expira = paraMs(ig?.dataExpiracaoPremium);
+      if (ig?.isPremium) {
+        if (expira && expira < Date.now()) return { rotulo: "Premium expirado", classe: "perigo", expira };
+        return { rotulo: "Premium", classe: "ok", expira };
+      }
+      return { rotulo: "Sem premium", classe: "", expira };
+    }
+
+    function igrejaDeId(id, mapa) {
       if (!id) return { nome: "Sem igreja", orfao: true };
       const n = mapa.get(id);
       if (n) return { nome: n, orfao: false };
       return { nome: "Igreja não encontrada", orfao: true, id };
     }
 
-    function iconTrash() {
-      return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+    /* ---------- Confirmação ---------- */
+
+    function pedirConfirmacao(titulo, texto, aoConfirmar) {
+      modalTitulo.textContent = titulo;
+      modalTexto.textContent = texto;
+      confirmacaoPendente = aoConfirmar;
+      modal.classList.remove("hidden");
     }
 
-    function abrirModal(titulo, mensagem, onConfirm) {
-      modalTitle.textContent = titulo;
-      modalMsg.textContent = mensagem;
-      pendingAction = onConfirm;
-      modalRoot.classList.remove("hidden");
+    function fecharConfirmacao() {
+      confirmacaoPendente = null;
+      modal.classList.add("hidden");
     }
 
-    function fecharModal() {
-      pendingAction = null;
-      modalRoot.classList.add("hidden");
-    }
-
-    modalCancel.onclick = () => fecharModal();
-    modalOk.onclick = async () => {
-      const fn = pendingAction;
-      fecharModal();
+    btnModalCancelar.onclick = () => fecharConfirmacao();
+    btnModalConfirmar.onclick = async () => {
+      const fn = confirmacaoPendente;
+      fecharConfirmacao();
       if (!fn) return;
       try {
         await fn();
@@ -899,42 +820,54 @@
         alert("Erro: " + (e?.message || e?.code || "falha"));
       }
     };
-    modalRoot.addEventListener("click", (e) => {
-      if (e.target === modalRoot) fecharModal();
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) fecharConfirmacao();
     });
 
-    async function apagarQuery(colName, field, value) {
-      const q = query(collection(db, colName), where(field, "==", value));
+    /* ---------- Exclusões (cliente, como no painel atual) ---------- */
+
+    async function apagarPorCampo(colecao, campo, valor) {
+      const q = query(collection(db, colecao), where(campo, "==", valor));
       const snap = await getDocs(q);
       await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
       return snap.size;
     }
 
-    async function excluirIgrejaCompleta(igrejaId, nome) {
-      if (!igrejaId) return;
-      const nM = await apagarQuery("membros", "igrejaId", igrejaId);
-      const nR = await apagarQuery("registros", "igrejaId", igrejaId);
+    async function excluirIgreja(id, nome) {
+      if (!id) return;
+      const nM = await apagarPorCampo("membros", "igrejaId", id);
+      const nR = await apagarPorCampo("registros", "igrejaId", id);
       try {
-        await apagarQuery("caixinhas", "igrejaId", igrejaId);
+        await apagarPorCampo("caixinhas", "igrejaId", id);
       } catch (_) {}
-      await deleteDoc(doc(db, "igrejas", igrejaId));
-      await carregar(true);
+      await deleteDoc(doc(db, "igrejas", id));
+      igrejaAberta = null;
+      secao = "igrejas";
+      await carregarTudo(true);
       alert('Igreja "' + nome + '" excluída.\nMembros: ' + nM + "\nRegistros: " + nR);
     }
 
-    async function excluirRegistro(regId) {
-      if (!regId) return;
-      await deleteDoc(doc(db, "registros", regId));
-      await carregar(true);
+    async function excluirLancamento(id) {
+      if (!id) return;
+      await deleteDoc(doc(db, "registros", id));
+      await carregarTudo(true);
     }
 
-    async function excluirMembro(membroId) {
-      if (!membroId) return;
-      await deleteDoc(doc(db, "membros", membroId));
-      await carregar(true);
+    async function excluirMembro(id) {
+      if (!id) return;
+      await deleteDoc(doc(db, "membros", id));
+      await carregarTudo(true);
     }
 
-    async function entrar() {
+    async function excluirPartilha(id) {
+      if (!id) return;
+      await deleteDoc(doc(db, "relatoriosCompartilhados", id));
+      await carregarTudo(true);
+    }
+
+    /* ---------- Login ---------- */
+
+    async function entrarComGoogle() {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
     }
@@ -943,549 +876,661 @@
       await signOut(auth);
     }
 
-    function telaLogin(msg) {
-      tabsEl.classList.add("hidden");
-      acoes.innerHTML = "";
-      quem.textContent = "Acesso Restrito";
-      root.innerHTML =
-        '<div class="login-container">' +
+    function mostrarLogin(msg) {
+      secao = "inicio";
+      igrejaAberta = null;
+      document.body.classList.add("sem-login");
+      emailUsuario.textContent = "Acesso restrito";
+      quemTopo.textContent = "Painel do administrador";
+      tela.innerHTML =
+        '<div class="login-envolve">' +
         '<section class="login">' +
-        '<div class="login-logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>' +
-        "<h2>Painel de Gestão</h2>" +
-        "<p>Entre com uma conta Google autorizada.</p>" +
-        (msg ? '<div class="banner warn">' + esc(msg) + "</div>" : "") +
-        '<button type="button" class="btn btn-primary btn-block" id="btnEntrar">Entrar com Google</button>' +
+        '<div class="marca-simbolo">T</div>' +
+        "<h2>Gestão Tig</h2>" +
+        "<p>Entre com a conta Google autorizada para administrar as igrejas.</p>" +
+        (msg ? '<div class="aviso alerta">' + esc(msg) + "</div>" : "") +
+        '<button type="button" class="btn btn-acento btn-largo" id="btnEntrar">Entrar com Google</button>' +
         "</section>" +
         "</div>";
       document.getElementById("btnEntrar").onclick = () =>
-        entrar().catch((e) =>
-          telaLogin(e?.message || "Não foi possível entrar.")
+        entrarComGoogle().catch((e) =>
+          mostrarLogin(e?.message || "Não foi possível entrar.")
         );
     }
 
+    /* ---------- Preparação dos dados ---------- */
+
     function prepararDados() {
-      const { igrejas, membros, registros } = cache;
+      const { igrejas, membros, registros, partilhas } = cache;
       const mapaNome = new Map(igrejas.map((i) => [i.id, i.nome || "Igreja"]));
 
       const membrosPorIgreja = {};
+      const listaMembrosPorIgreja = {};
       membros.forEach((m) => {
         const id = m.igrejaId || "—";
         membrosPorIgreja[id] = (membrosPorIgreja[id] || 0) + 1;
+        if (!listaMembrosPorIgreja[id]) listaMembrosPorIgreja[id] = [];
+        listaMembrosPorIgreja[id].push(m);
       });
+      Object.values(listaMembrosPorIgreja).forEach((lista) =>
+        lista.sort((a, b) => String(a.email || a.uid || "").localeCompare(String(b.email || b.uid || "")))
+      );
 
       const ultimoPorIgreja = {};
       const saldoPorIgreja = {};
       const orfaos = [];
 
       registros.forEach((r) => {
-        const ts = tsDe(r);
+        const ts = tsDoRegistro(r);
         const id = r.igrejaId || "";
         if (!id || !mapaNome.has(id)) {
           orfaos.push(r);
           return;
         }
-        // Saldo realizado da igreja, calculado dos lançamentos já
-        // carregados (entradas somam, saídas subtraem) — sem nova leitura.
-        const sinal = r?.tipoMovimento === "saida" ? -1 : 1;
-        saldoPorIgreja[id] = (saldoPorIgreja[id] || 0) + sinal * valorRegistro(r);
+        const v = valorDoRegistro(r);
+        saldoPorIgreja[id] = (saldoPorIgreja[id] || 0) + (ehSaida(r) ? -v : v);
         if (!ultimoPorIgreja[id] || ts > ultimoPorIgreja[id].ts) {
           ultimoPorIgreja[id] = { ts, item: r };
         }
       });
 
       const ultimos = [...registros]
-        .sort((a, b) => tsDe(b) - tsDe(a))
+        .sort((a, b) => tsDoRegistro(b) - tsDoRegistro(a))
         .slice(0, QTD_ULTIMOS);
+
+      const agora = Date.now();
+      const limiteSemMovimento = agora - DIAS_SEM_MOVIMENTO * 24 * 60 * 60 * 1000;
 
       const linhasIgreja = igrejas
         .map((ig) => {
-          const ultIg = ultimoPorIgreja[ig.id];
+          const ult = ultimoPorIgreja[ig.id];
+          const prem = statusPremium(ig);
           return {
             id: ig.id,
             nome: ig.nome || "Igreja",
             membros: membrosPorIgreja[ig.id] || 0,
-            ultimo: ultIg?.ts || 0,
-            tipo: ultIg?.item?.tipo || "—",
-            desc: ultIg?.item?.descricao || "—",
-            exclusao: Number(ig.exclusaoPrevistaEm) || 0,
             saldo: saldoPorIgreja[ig.id] || 0,
-            premium: ig.isPremium === true,
-            premiumAte: Number(ig.dataExpiracaoPremium) || 0,
+            ultimo: ult?.ts || 0,
+            ultimoItem: ult?.item || null,
+            exclusao: paraMs(ig.exclusaoPrevistaEm),
+            premium: prem.rotulo,
+            premiumClasse: prem.classe,
+            premiumExpira: prem.expira,
+            semMovimento: !ult || ult.ts < limiteSemMovimento,
           };
         })
         .sort((a, b) => b.ultimo - a.ultimo);
 
+      const exclusoesAgendadas = linhasIgreja.filter((ig) => ig.exclusao);
+      const semMovimento = linhasIgreja.filter((ig) => ig.semMovimento);
+
       const membrosLinhas = membros
         .map((m) => {
-          const info = nomeIgrejaPorId(m.igrejaId, mapaNome);
+          const info = igrejaDeId(m.igrejaId, mapaNome);
           return {
             id: m.id,
             email: m.email || m.uid || "—",
             papel: m.papel || "—",
+            papelRotulo: rotuloPapel(m.papel),
+            igrejaId: m.igrejaId || "",
             igreja: info.nome,
-            igId: m.igrejaId || "",
             orfao: info.orfao,
           };
         })
         .sort((a, b) => String(a.email).localeCompare(String(b.email)));
 
-      orfaos.sort((a, b) => tsDe(b) - tsDe(a));
+      const partilhasLinhas = [...partilhas]
+        .map((p) => {
+          const info = igrejaDeId(p.igrejaId, mapaNome);
+          return {
+            id: p.id,
+            igreja: info.nome,
+            igrejaOrfa: info.orfao,
+            meses: Array.isArray(p.meses) ? p.meses : [],
+            criadoEm: paraMs(p.criadoEm),
+            arquivoPath: p.arquivoPath || "",
+          };
+        })
+        .sort((a, b) => b.criadoEm - a.criadoEm);
+
+      orfaos.sort((a, b) => tsDoRegistro(b) - tsDoRegistro(a));
+
+      const saldoTotal = linhasIgreja.reduce((s, ig) => s + ig.saldo, 0);
 
       return {
         mapaNome,
+        membrosPorIgreja,
+        listaMembrosPorIgreja,
+        ultimoPorIgreja,
+        saldoPorIgreja,
         orfaos,
         ultimos,
         linhasIgreja,
+        exclusoesAgendadas,
+        semMovimento,
         membrosLinhas,
-        saldoPorIgreja,
+        partilhasLinhas,
+        saldoTotal,
       };
     }
 
-    function bindDeletes() {
-      root.querySelectorAll("[data-del-igreja]").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const id = btn.getAttribute("data-del-igreja");
+    /* ---------- Menu lateral ---------- */
+
+    function abrirMenu() {
+      drawer.classList.add("aberto");
+      veu.classList.add("aberto");
+    }
+
+    function fecharMenu() {
+      drawer.classList.remove("aberto");
+      veu.classList.remove("aberto");
+    }
+
+    btnMenu.onclick = () => abrirMenu();
+    btnFecharMenu.onclick = () => fecharMenu();
+    veu.onclick = () => fecharMenu();
+    btnSairMenu.onclick = () => sair();
+    btnAtualizar.onclick = () => carregarTudo();
+
+    document.querySelectorAll("#navLista .nav-item").forEach((item) => {
+      item.onclick = () => {
+        mostrarSecao(item.getAttribute("data-secao"));
+      };
+    });
+
+    function mostrarSecao(nome) {
+      secao = nome;
+      igrejaAberta = null;
+      fecharMenu();
+      render();
+      window.scrollTo({ top: 0 });
+    }
+
+    function abrirDetalheIgreja(id) {
+      igrejaAberta = id;
+      secao = "detalheIgreja";
+      render();
+      window.scrollTo({ top: 0 });
+    }
+
+    /* ---------- Renderização ---------- */
+
+    function ligarExclusoes() {
+      tela.querySelectorAll("[data-excluir-igreja]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute("data-excluir-igreja");
           const nome = btn.getAttribute("data-nome") || id;
-          abrirModal(
+          pedirConfirmacao(
             "Excluir igreja?",
-            'Vai apagar "' + nome + '" e todos os seus vínculos.',
-            () => excluirIgrejaCompleta(id, nome)
+            'Vai apagar "' + nome + '" e todos os seus vínculos (membros, lançamentos e caixinhas).',
+            () => excluirIgreja(id, nome)
           );
         };
       });
-
-      root.querySelectorAll("[data-del-reg]").forEach((btn) => {
+      tela.querySelectorAll("[data-excluir-lancamento]").forEach((btn) => {
         btn.onclick = () => {
-          const id = btn.getAttribute("data-del-reg");
-          abrirModal(
-            "Excluir registro?",
+          const id = btn.getAttribute("data-excluir-lancamento");
+          pedirConfirmacao(
+            "Excluir lançamento?",
             "Este lançamento será removido imediatamente.",
-            () => excluirRegistro(id)
+            () => excluirLancamento(id)
           );
         };
       });
-
-      root.querySelectorAll("[data-del-membro]").forEach((btn) => {
+      tela.querySelectorAll("[data-excluir-membro]").forEach((btn) => {
         btn.onclick = () => {
-          const id = btn.getAttribute("data-del-membro");
-          abrirModal(
+          const id = btn.getAttribute("data-excluir-membro");
+          pedirConfirmacao(
             "Remover membro?",
             "Só remove o vínculo com a igreja.",
             () => excluirMembro(id)
           );
         };
       });
-
-      // Abrir o detalhe da igreja ao tocar no cartão
-      root.querySelectorAll("[data-detalhe-igreja]").forEach((el) => {
-        el.onclick = () => {
-          detalheIgrejaId = el.getAttribute("data-detalhe-igreja");
-          render();
-          window.scrollTo({ top: 0 });
-        };
-      });
-
-      // Voltar do detalhe para a lista de igrejas
-      root.querySelectorAll("[data-voltar-igrejas]").forEach((el) => {
-        el.onclick = () => {
-          detalheIgrejaId = null;
-          render();
-          window.scrollTo({ top: 0 });
+      tela.querySelectorAll("[data-excluir-partilha]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute("data-excluir-partilha");
+          pedirConfirmacao(
+            "Excluir relatório compartilhado?",
+            "O link e o QR deixam de funcionar. O arquivo PDF fica órfão no armazenamento.",
+            () => excluirPartilha(id)
+          );
         };
       });
     }
 
-    // Liga busca e filtros da aba atual (só a lista é redesenhada ao
-    // digitar, para o campo não perder o foco)
-    function bindFerramentas() {
-      const bI = document.getElementById("buscaIgreja");
-      if (bI) {
-        bI.oninput = () => {
-          buscaIgreja = bI.value;
-          aplicarFiltroIgrejas();
-        };
-      }
-      const bM = document.getElementById("buscaMembro");
-      if (bM) {
-        bM.oninput = () => {
-          buscaMembro = bM.value;
-          aplicarFiltroMembros();
-        };
-      }
-      root.querySelectorAll("[data-chip-igreja]").forEach((chip) => {
-        chip.onclick = () => {
-          filtroIgreja = chip.getAttribute("data-chip-igreja");
-          root.querySelectorAll("[data-chip-igreja]").forEach((c) =>
-            c.classList.toggle("active", c === chip)
-          );
-          aplicarFiltroIgrejas();
-        };
-      });
-      root.querySelectorAll("[data-chip-papel]").forEach((chip) => {
-        chip.onclick = () => {
-          filtroPapel = chip.getAttribute("data-chip-papel");
-          root.querySelectorAll("[data-chip-papel]").forEach((c) =>
-            c.classList.toggle("active", c === chip)
-          );
-          aplicarFiltroMembros();
-        };
-      });
-      const sel = document.getElementById("filtroMembroIgreja");
-      if (sel) {
-        sel.onchange = () => {
-          filtroMembroIgreja = sel.value;
-          aplicarFiltroMembros();
-        };
-      }
+    function linhaLancamento(item, mapaNome) {
+      const info = igrejaDeId(item.igrejaId, mapaNome);
+      const saida = ehSaida(item);
+      return (
+        '<div class="linha">' +
+        '<div class="corpo">' +
+        '<div class="titulo">' + esc(item.descricao || item.tipo || "Lançamento") + "</div>" +
+        '<div class="detalhe">' + esc(info.nome) + " · " + esc(item.tipoMovimento || "—") + "</div>" +
+        (info.orfao ? '<div class="etiquetas"><span class="etiqueta perigo">Órfão</span></div>' : "") +
+        "</div>" +
+        '<div class="lateral">' +
+        '<div class="valor ' + (saida ? "saida" : "entrada") + '">' + (saida ? "− " : "+ ") + dinheiro.format(valorDoRegistro(item)) + "</div>" +
+        '<div class="meta">' + esc(fmtData(tsDoRegistro(item))) + "</div>" +
+        "</div>" +
+        '<button type="button" class="btn-icone" data-excluir-lancamento="' + esc(item.id) + '" title="Excluir" aria-label="Excluir lançamento">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+        "</button>" +
+        "</div>"
+      );
     }
 
-    function pillStatusIgreja(ig) {
-      let html = "";
-      if (ig.premium) {
-        html += '<span class="pill premium">Premium' +
-          (ig.premiumAte ? " até " + esc(dataCurta(ig.premiumAte)) : "") +
-          "</span>";
+    function iconeAlerta() {
+      return '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+    }
+
+    function renderInicio(prep) {
+      const { igrejas, membros, registros } = cache;
+      let html = '<h1 class="titulo-pagina">Visão geral</h1>';
+      html += '<p class="subtitulo-pagina">Os números do sistema e o que precisa de atenção.</p>';
+
+      html += '<div class="grade-numeros">';
+      html += '<div class="numero grande"><label>Saldo total · todas as igrejas</label><strong>' + dinheiro.format(prep.saldoTotal) + "</strong><small>Soma de entradas menos saídas</small></div>";
+      html += '<div class="numero"><label>Igrejas</label><strong>' + igrejas.length + "</strong></div>";
+      html += '<div class="numero"><label>Membros</label><strong>' + membros.length + "</strong></div>";
+      html += '<div class="numero"><label>Lançamentos</label><strong>' + registros.length + "</strong></div>";
+      html += '<div class="numero' + (prep.orfaos.length ? " alerta" : "") + '"><label>Órfãos</label><strong>' + prep.orfaos.length + "</strong></div>";
+      html += "</div>";
+
+      html += '<div class="titulo-secao">Atenção</div>';
+      if (!prep.orfaos.length && !prep.exclusoesAgendadas.length && !prep.semMovimento.length) {
+        html += '<div class="aviso ok">Tudo em ordem. Nenhum órfão, nenhuma exclusão agendada e nenhuma igreja parada.</div>';
+      } else {
+        if (prep.orfaos.length) {
+          html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="orfaos">' + iconeAlerta() + "<span>" + prep.orfaos.length + " lançamento(s) sem igreja válida.</span></button>";
+        }
+        if (prep.exclusoesAgendadas.length) {
+          html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="igrejas">' + iconeAlerta() + "<span>" + prep.exclusoesAgendadas.length + " igreja(s) com exclusão agendada: " + esc(prep.exclusoesAgendadas.map((ig) => ig.nome).join(", ")) + ".</span></button>";
+        }
+        if (prep.semMovimento.length) {
+          html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="igrejas">' + iconeAlerta() + "<span>" + prep.semMovimento.length + " igreja(s) sem movimento há mais de " + DIAS_SEM_MOVIMENTO + " dias: " + esc(prep.semMovimento.map((ig) => ig.nome).join(", ")) + ".</span></button>";
+        }
       }
-      if (ig.exclusao) {
-        html += '<span class="pill alert">Exclui ' + esc(dataTxt(ig.exclusao)) + "</span>";
+
+      html += '<div class="titulo-secao">Seções</div>';
+      html += '<div class="grade-secoes">';
+      html += '<button type="button" class="cartao-secao" data-ir="igrejas"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg></span><strong>Igrejas</strong><span>' + igrejas.length + " cadastrada(s) · saldo, membros e exclusão</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="membros"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></span><strong>Membros</strong><span>' + membros.length + " vínculo(s) · papéis e remoção</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="lancamentos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span><strong>Lançamentos</strong><span>Os ' + QTD_ULTIMOS + " mais recentes de todas as igrejas</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="orfaos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></span><strong>Órfãos</strong><span>' + prep.orfaos.length + " registro(s) sem igreja válida</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="relatorios"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span><strong>Relatórios</strong><span>' + prep.partilhasLinhas.length + " compartilhamento(s) ativo(s)</span></button>";
+      html += "</div>";
+
+      html += '<div class="titulo-secao">Últimos lançamentos</div>';
+      if (!prep.ultimos.length) {
+        html += '<div class="painel"><div class="vazio">Nenhum lançamento até o momento.</div></div>';
+      } else {
+        html += '<div class="painel">' + prep.ultimos.map((item) => linhaLancamento(item, prep.mapaNome)).join("") + "</div>";
       }
       return html;
     }
 
-    function cardLancamento(item, mapaNome) {
-      const info = nomeIgrejaPorId(item.igrejaId, mapaNome);
-      const ehSaida = item?.tipoMovimento === "saida";
-      return (
-        '<div class="card">' +
-        '<div class="card-row">' +
-        '<div class="card-body">' +
-        '<div class="card-title">' + esc(item.descricao || item.tipo || "Lançamento") + '</div>' +
-        '<div class="card-sub">' + esc(info.nome) + " · " + esc(item.tipoMovimento || "—") + '</div>' +
-        '</div>' +
-        '<button type="button" class="icon-btn" data-del-reg="' + esc(item.id) + '" title="Excluir">' + iconTrash() + '</button>' +
-        '</div>' +
-        '<div class="card-foot">' +
-        '<span>' + esc(dataTxt(tsDe(item))) + '</span>' +
-        '<div style="display:flex;align-items:center;gap:6px;">' +
-        '<span class="' + (ehSaida ? "valor-neg" : "valor-pos") + '">' +
-        (ehSaida ? "− " : "+ ") + money.format(valorRegistro(item)) + '</span>' +
-        (info.orfao ? '<span class="pill alert">órfão</span>' : '') +
-        '</div>' +
-        '</div>' +
-        '</div>'
-      );
-    }
-
-    function cardIgreja(ig) {
-      const saldoCls = ig.saldo < 0 ? "valor-neg" : ig.saldo > 0 ? "valor-pos" : "";
-      const pills = pillStatusIgreja(ig);
-      return (
-        '<div class="card clicavel" data-detalhe-igreja="' + esc(ig.id) + '">' +
-        '<div class="card-row">' +
-        '<div class="card-body">' +
-        '<div class="card-title">' + esc(ig.nome) + '</div>' +
-        '<div class="card-sub">' + ig.membros + ' membro(s) · Saldo <span class="' + saldoCls + '">' + money.format(ig.saldo) + '</span></div>' +
-        '</div>' +
-        '<span class="card-seta">›</span>' +
-        '<button type="button" class="icon-btn" data-del-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '" title="Excluir">' + iconTrash() + '</button>' +
-        '</div>' +
-        '<div class="card-foot">' +
-        '<span>Último: ' + esc(dataTxt(ig.ultimo)) + '</span>' +
-        (pills ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' + pills + '</span>' : '') +
-        '</div>' +
-        '</div>'
-      );
-    }
-
-    function filtrarIgrejas(list) {
-      const q = buscaIgreja.trim().toLowerCase();
-      return list.filter((ig) => {
-        if (q && !ig.nome.toLowerCase().includes(q)) return false;
-        if (filtroIgreja === "premium" && !ig.premium) return false;
-        if (filtroIgreja === "exclusao" && !ig.exclusao) return false;
-        if (filtroIgreja === "sem-premium" && ig.premium) return false;
+    function filtrarIgrejas(prep) {
+      const busca = filtros.igrejaBusca.trim().toLowerCase();
+      return prep.linhasIgreja.filter((ig) => {
+        if (filtros.igrejaStatus === "premium" && ig.premium !== "Premium") return false;
+        if (filtros.igrejaStatus === "exclusao" && !ig.exclusao) return false;
+        if (filtros.igrejaStatus === "sem-premium" && ig.premium === "Premium") return false;
+        if (busca && !ig.nome.toLowerCase().includes(busca)) return false;
         return true;
       });
     }
 
-    function listaIgrejasHtml(list) {
-      if (!list.length) return '<div class="empty">Nenhuma igreja encontrada.</div>';
-      return '<div class="stack duas-colunas">' + list.map(cardIgreja).join("") + '</div>';
-    }
-
-    function aplicarFiltroIgrejas() {
-      const prep = prepararDados();
-      const lista = filtrarIgrejas(prep.linhasIgreja);
-      const cont = document.getElementById("contagemIgrejas");
-      if (cont) cont.textContent = lista.length + " igreja(s). Toque numa igreja para ver membros e lançamentos.";
-      const el = document.getElementById("listaIgrejas");
-      if (el) el.innerHTML = listaIgrejasHtml(lista);
-      bindDeletes();
-    }
-
-    function renderResumo(prep) {
-      const { orfaos, ultimos, mapaNome } = prep;
-      const { igrejas, membros, registros } = cache;
-
-      let html =
-        '<div class="kpis">' +
-        '<div class="kpi"><label>Igrejas</label><strong>' + igrejas.length + '</strong></div>' +
-        '<div class="kpi"><label>Membros</label><strong>' + membros.length + '</strong></div>' +
-        '<div class="kpi"><label>Registros</label><strong>' + registros.length + '</strong></div>' +
-        '<div class="kpi' + (orfaos.length ? " warn" : "") + '"><label>Órfãos</label><strong>' + orfaos.length + '</strong></div>' +
-        '</div>';
-
-      if (orfaos.length) {
-        html += '<div class="banner warn">Existem registros desvinculados de igrejas.</div>';
-      } else {
-        html += '<div class="banner ok">Nenhum registro órfão.</div>';
+    function renderListaIgrejas(prep) {
+      const lista = filtrarIgrejas(prep);
+      if (!lista.length) {
+        return '<div class="vazio">Nenhuma igreja encontrada com esses filtros.</div>';
       }
-
-      html += '<div class="section-title">Últimos Lançamentos</div>';
-
-      if (!ultimos.length) {
-        html += '<div class="empty">Nenhum lançamento até o momento.</div>';
-      } else {
-        html += '<div class="stack duas-colunas">' + ultimos.map((item) => cardLancamento(item, mapaNome)).join("") + '</div>';
-      }
-
-      return html;
+      return lista
+        .map((ig) => {
+          return (
+            '<button type="button" class="linha" data-abrir-igreja="' + esc(ig.id) + '">' +
+            '<div class="avatar">' + esc(iniciais(ig.nome)) + "</div>" +
+            '<div class="corpo">' +
+            '<div class="titulo">' + esc(ig.nome) + "</div>" +
+            '<div class="detalhe">' + ig.membros + " membro(s) · último movimento " + esc(fmtDataCurta(ig.ultimo)) + "</div>" +
+            '<div class="etiquetas">' +
+            '<span class="etiqueta ' + ig.premiumClasse + '">' + esc(ig.premium) + "</span>" +
+            (ig.exclusao ? '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>" : "") +
+            (ig.semMovimento ? '<span class="etiqueta">Sem movimento</span>' : "") +
+            "</div>" +
+            "</div>" +
+            '<div class="lateral"><div class="valor">' + dinheiro.format(ig.saldo) + '</div><div class="meta">saldo</div></div>' +
+            '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>' +
+            "</button>"
+          );
+        })
+        .join("");
     }
 
     function renderIgrejas(prep) {
-      const lista = filtrarIgrejas(prep.linhasIgreja);
-      const chip = (valor, rotulo) =>
-        '<button type="button" class="chip' + (filtroIgreja === valor ? " active" : "") + '" data-chip-igreja="' + valor + '">' + rotulo + '</button>';
-      return (
-        '<div class="ferramentas">' +
-        '<label class="busca">🔍 <input id="buscaIgreja" type="search" placeholder="Buscar igreja por nome..." value="' + esc(buscaIgreja) + '" /></label>' +
-        '<div class="chips">' +
-        chip("todas", "Todas") +
-        chip("premium", "Premium") +
-        chip("exclusao", "Exclusão agendada") +
-        chip("sem-premium", "Sem premium") +
-        '</div>' +
-        '</div>' +
-        '<p class="contagem" id="contagemIgrejas">' + lista.length + ' igreja(s). Toque numa igreja para ver membros e lançamentos.</p>' +
-        '<div id="listaIgrejas">' + listaIgrejasHtml(lista) + '</div>'
-      );
-    }
-
-    function renderDetalhe(prep) {
-      const ig = prep.linhasIgreja.find((x) => x.id === detalheIgrejaId);
-      if (!ig) {
-        detalheIgrejaId = null;
-        return renderIgrejas(prep);
-      }
-      const mem = prep.membrosLinhas.filter((m) => m.igId === ig.id);
-      const lanc = cache.registros
-        .filter((r) => r.igrejaId === ig.id)
-        .sort((a, b) => tsDe(b) - tsDe(a))
-        .slice(0, 6);
-      const saldoCls = ig.saldo < 0 ? "valor-neg" : ig.saldo > 0 ? "valor-pos" : "";
-
-      let html =
-        '<button type="button" class="voltar" data-voltar-igrejas>‹ Igrejas</button>' +
-        '<div class="detalhe-head">' +
-        '<h2>' + esc(ig.nome) + '</h2>' +
-        '<div class="pills">' + (pillStatusIgreja(ig) || '<span class="pill">Ativa</span>') + '</div>' +
-        '</div>' +
-        '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
-        '<div class="kpi"><label>Membros</label><strong>' + ig.membros + '</strong></div>' +
-        '<div class="kpi"><label>Saldo</label><strong class="' + saldoCls + '">' + money.format(ig.saldo) + '</strong></div>' +
-        '<div class="kpi"><label>Último</label><strong style="font-size:15px;padding-top:8px">' + esc(dataTxt(ig.ultimo)) + '</strong></div>' +
-        '</div>' +
-        '<div class="section-title">Membros (' + mem.length + ')</div>';
-
-      if (!mem.length) {
-        html += '<div class="empty">Nenhum membro nesta igreja.</div>';
-      } else {
-        html += '<div class="stack duas-colunas">' + mem.map((m) =>
-          '<div class="card">' +
-          '<div class="card-row">' +
-          '<div class="card-body">' +
-          '<div class="card-title">' + esc(m.email) + '</div>' +
-          '<div class="card-sub">' + esc(labelPapel(m.papel)) + '</div>' +
-          '</div>' +
-          '<button type="button" class="icon-btn" data-del-membro="' + esc(m.id) + '" title="Remover">' + iconTrash() + '</button>' +
-          '</div>' +
-          '</div>'
-        ).join("") + '</div>';
-      }
-
-      html += '<div class="detalhe-secao"><div class="section-title">Últimos lançamentos</div>';
-      if (!lanc.length) {
-        html += '<div class="empty">Nenhum lançamento nesta igreja.</div>';
-      } else {
-        html += '<div class="stack duas-colunas">' + lanc.map((item) => cardLancamento(item, prep.mapaNome)).join("") + '</div>';
-      }
-      html += '</div>';
-
-      html += '<div class="danger-zone">' +
-        '<button type="button" class="btn btn-danger btn-block" data-del-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir igreja</button>' +
-        '</div>';
-
+      let html = '<h1 class="titulo-pagina">Igrejas</h1>';
+      html += '<p class="subtitulo-pagina">Toque numa igreja para ver membros, saldo e status.</p>';
+      html += '<div class="busca"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="buscaIgreja" placeholder="Buscar por nome" value="' + esc(filtros.igrejaBusca) + '" /></div>';
+      html += '<div class="filtros">';
+      const opcoes = [
+        ["todas", "Todas"],
+        ["premium", "Premium"],
+        ["exclusao", "Exclusão agendada"],
+        ["sem-premium", "Sem premium"],
+      ];
+      opcoes.forEach(([valor, rotulo]) => {
+        html += '<button type="button" class="filtro' + (filtros.igrejaStatus === valor ? " ativo" : "") + '" data-filtro-igreja="' + valor + '">' + rotulo + "</button>";
+      });
+      html += "</div>";
+      html += '<div class="painel" id="listaIgrejas">' + renderListaIgrejas(prep) + "</div>";
       return html;
     }
 
-    function filtrarMembros(list) {
-      const q = buscaMembro.trim().toLowerCase();
-      return list.filter((m) => {
-        if (q && !m.email.toLowerCase().includes(q)) return false;
-        if (filtroPapel !== "todos") {
-          if (filtroPapel === "fiscal") {
-            if (!(m.papel === "fiscal" || m.papel === "leitura")) return false;
-          } else if (m.papel !== filtroPapel) return false;
+    function renderDetalheIgreja(prep) {
+      const ig = prep.linhasIgreja.find((x) => x.id === igrejaAberta);
+      if (!ig) {
+        return '<button type="button" class="voltar" data-ir="igrejas">‹ Igrejas</button><div class="painel"><div class="vazio">Igreja não encontrada.</div></div>';
+      }
+      const membros = prep.listaMembrosPorIgreja[ig.id] || [];
+      const ult = ig.ultimoItem;
+
+      let html = '<button type="button" class="voltar" data-ir="igrejas">‹ Igrejas</button>';
+      html += '<h1 class="titulo-pagina">' + esc(ig.nome) + "</h1>";
+      html += '<p class="subtitulo-pagina">' + ig.membros + " membro(s)</p>";
+
+      html += '<div class="quadro-detalhe">';
+      html += '<div class="saldo-rotulo">Saldo da igreja</div>';
+      html += '<div class="saldo-grande">' + dinheiro.format(ig.saldo) + "</div>";
+      html += '<div class="info-lista">';
+      html += '<div class="info-linha"><span class="chave">Status Premium</span><span class="valor">' + esc(ig.premium) + (ig.premiumExpira ? " · até " + esc(fmtDataCurta(ig.premiumExpira)) : "") + "</span></div>";
+      html += '<div class="info-linha"><span class="chave">Último movimento</span><span class="valor">' + (ult ? esc(ult.descricao || ult.tipo || "—") + " · " + esc(fmtData(ig.ultimo)) : "Nenhum") + "</span></div>";
+      if (ult) {
+        html += '<div class="info-linha"><span class="chave">Valor do último</span><span class="valor">' + dinheiro.format(valorDoRegistro(ult)) + "</span></div>";
+      }
+      html += '<div class="info-linha"><span class="chave">Exclusão agendada</span><span class="valor' + (ig.exclusao ? " perigo" : "") + '">' + (ig.exclusao ? esc(fmtData(ig.exclusao)) : "Não") + "</span></div>";
+      html += "</div>";
+      html += '<div class="etiquetas">';
+      html += '<span class="etiqueta ' + ig.premiumClasse + '">' + esc(ig.premium) + "</span>";
+      if (ig.exclusao) html += '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>";
+      if (ig.semMovimento) html += '<span class="etiqueta">Sem movimento há ' + DIAS_SEM_MOVIMENTO + "+ dias</span>";
+      html += "</div>";
+      html += "</div>";
+
+      html += '<div class="titulo-secao">Membros · ' + membros.length + "</div>";
+      if (!membros.length) {
+        html += '<div class="painel"><div class="vazio">Nenhum membro nesta igreja.</div></div>';
+      } else {
+        html += '<div class="painel">' + membros
+          .map((m) => {
+            return (
+              '<div class="linha">' +
+              '<div class="avatar">' + esc(iniciais(m.email || m.uid || "?")) + "</div>" +
+              '<div class="corpo">' +
+              '<div class="titulo">' + esc(m.email || m.uid || "—") + "</div>" +
+              '<div class="detalhe">' + esc(rotuloPapel(m.papel)) + "</div>" +
+              "</div>" +
+              '<button type="button" class="btn-icone" data-excluir-membro="' + esc(m.id) + '" title="Remover" aria-label="Remover membro">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+              "</button>" +
+              "</div>"
+            );
+          })
+          .join("") + "</div>";
+      }
+
+      html += '<div class="zona-perigo"><button type="button" class="btn btn-perigo" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir igreja</button></div>';
+      return html;
+    }
+
+    function filtrarMembros(prep) {
+      const busca = filtros.membroBusca.trim().toLowerCase();
+      return prep.membrosLinhas.filter((m) => {
+        if (filtros.membroPapel !== "todos") {
+          const p = String(m.papel || "").toLowerCase();
+          if (filtros.membroPapel === "fiscal") {
+            if (p !== "fiscal" && p !== "leitura") return false;
+          } else if (p !== filtros.membroPapel) {
+            return false;
+          }
         }
-        if (filtroMembroIgreja !== "todas" && m.igId !== filtroMembroIgreja) return false;
+        if (filtros.membroIgreja !== "todas" && m.igrejaId !== filtros.membroIgreja) return false;
+        if (busca && !m.email.toLowerCase().includes(busca)) return false;
         return true;
       });
     }
 
-    function listaMembrosHtml(list) {
-      if (!list.length) return '<div class="empty">Nenhum membro encontrado.</div>';
-      return '<div class="stack duas-colunas">' + list.map((m) =>
-        '<div class="card">' +
-        '<div class="card-row">' +
-        '<div class="card-body">' +
-        '<div class="card-title">' + esc(m.email) + '</div>' +
-        '<div class="card-sub">' + esc(m.igreja) + '</div>' +
-        '</div>' +
-        '<button type="button" class="icon-btn" data-del-membro="' + esc(m.id) + '" title="Remover">' + iconTrash() + '</button>' +
-        '</div>' +
-        '<div class="card-foot">' +
-        '<span class="pill ' + classePapel(m.papel) + '">' + esc(labelPapel(m.papel)) + '</span>' +
-        (m.orfao ? '<span class="pill alert">Sem igreja</span>' : '') +
-        '</div>' +
-        '</div>'
-      ).join("") + '</div>';
-    }
-
-    function aplicarFiltroMembros() {
-      const prep = prepararDados();
-      const lista = filtrarMembros(prep.membrosLinhas);
-      const cont = document.getElementById("contagemMembros");
-      if (cont) cont.textContent = lista.length + " membro(s).";
-      const el = document.getElementById("listaMembros");
-      if (el) el.innerHTML = listaMembrosHtml(lista);
-      bindDeletes();
+    function renderListaMembros(prep) {
+      const lista = filtrarMembros(prep);
+      if (!lista.length) {
+        return '<div class="vazio">Nenhum membro encontrado com esses filtros.</div>';
+      }
+      return lista
+        .map((m) => {
+          return (
+            '<div class="linha">' +
+            '<div class="avatar">' + esc(iniciais(m.email)) + "</div>" +
+            '<div class="corpo">' +
+            '<div class="titulo">' + esc(m.email) + "</div>" +
+            '<div class="detalhe">' + esc(m.igreja) + "</div>" +
+            '<div class="etiquetas"><span class="etiqueta">' + esc(m.papelRotulo) + "</span>" +
+            (m.orfao ? '<span class="etiqueta perigo">Sem igreja</span>' : "") +
+            "</div>" +
+            "</div>" +
+            '<button type="button" class="btn-icone" data-excluir-membro="' + esc(m.id) + '" title="Remover" aria-label="Remover membro">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+            "</button>" +
+            "</div>"
+          );
+        })
+        .join("");
     }
 
     function renderMembros(prep) {
-      const lista = filtrarMembros(prep.membrosLinhas);
-      const chip = (valor, rotulo) =>
-        '<button type="button" class="chip' + (filtroPapel === valor ? " active" : "") + '" data-chip-papel="' + valor + '">' + rotulo + '</button>';
-      const opcoesIgreja = prep.linhasIgreja
-        .map((ig) => '<option value="' + esc(ig.id) + '"' + (filtroMembroIgreja === ig.id ? " selected" : "") + '>' + esc(ig.nome) + '</option>')
-        .join("");
-      return (
-        '<div class="ferramentas">' +
-        '<label class="busca">🔍 <input id="buscaMembro" type="search" placeholder="Buscar membro por e-mail..." value="' + esc(buscaMembro) + '" /></label>' +
-        '<div class="chips">' +
-        chip("todos", "Todos") +
-        chip("admin", "Administrador") +
-        chip("tesoureiro", "Tesoureiro") +
-        chip("fiscal", "Conselheiro Fiscal") +
-        '</div>' +
-        '<select class="filtro-select" id="filtroMembroIgreja">' +
-        '<option value="todas">Todas as igrejas</option>' +
-        opcoesIgreja +
-        '</select>' +
-        '</div>' +
-        '<p class="contagem" id="contagemMembros">' + lista.length + ' membro(s).</p>' +
-        '<div id="listaMembros">' + listaMembrosHtml(lista) + '</div>'
-      );
+      let html = '<h1 class="titulo-pagina">Membros</h1>';
+      html += '<p class="subtitulo-pagina">Buscar por e-mail, filtrar por papel ou por igreja.</p>';
+      html += '<div class="busca"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="buscaMembro" placeholder="Buscar por e-mail" value="' + esc(filtros.membroBusca) + '" /></div>';
+      html += '<select class="campo" id="filtroIgrejaMembro">';
+      html += '<option value="todas">Todas as igrejas</option>';
+      prep.linhasIgreja.forEach((ig) => {
+        html += '<option value="' + esc(ig.id) + '"' + (filtros.membroIgreja === ig.id ? " selected" : "") + ">" + esc(ig.nome) + "</option>";
+      });
+      html += "</select>";
+      html += '<div class="filtros">';
+      const papeis = [
+        ["todos", "Todos"],
+        ["admin", "Administrador"],
+        ["tesoureiro", "Tesoureiro"],
+        ["fiscal", "Conselheiro Fiscal"],
+      ];
+      papeis.forEach(([valor, rotulo]) => {
+        html += '<button type="button" class="filtro' + (filtros.membroPapel === valor ? " ativo" : "") + '" data-filtro-papel="' + valor + '">' + rotulo + "</button>";
+      });
+      html += "</div>";
+      html += '<div class="painel" id="listaMembros">' + renderListaMembros(prep) + "</div>";
+      return html;
+    }
+
+    function renderLancamentos(prep) {
+      let html = '<h1 class="titulo-pagina">Lançamentos</h1>';
+      html += '<p class="subtitulo-pagina">Os ' + QTD_ULTIMOS + " lançamentos mais recentes de todas as igrejas.</p>";
+      if (!prep.ultimos.length) {
+        html += '<div class="painel"><div class="vazio">Nenhum lançamento até o momento.</div></div>';
+      } else {
+        html += '<div class="painel">' + prep.ultimos.map((item) => linhaLancamento(item, prep.mapaNome)).join("") + "</div>";
+      }
+      return html;
     }
 
     function renderOrfaos(prep) {
-      const list = prep.orfaos;
-      if (!list.length) return '<div class="empty">Nenhum registro órfão.</div>';
+      let html = '<h1 class="titulo-pagina">Órfãos</h1>';
+      html += '<p class="subtitulo-pagina">' + prep.orfaos.length + " lançamento(s) sem igreja válida.</p>";
+      if (!prep.orfaos.length) {
+        html += '<div class="aviso ok">Nenhum registro órfão.</div>';
+      } else {
+        html += '<div class="aviso alerta">' + iconeAlerta() + "<span>Lançamentos sem igreja válida. Exclua os que não fazem sentido manter.</span></div>";
+        html += '<div class="painel">' + prep.orfaos.map((item) => linhaLancamento(item, prep.mapaNome)).join("") + "</div>";
+      }
+      return html;
+    }
 
-      return (
-        '<div class="banner warn">Lançamentos sem igreja válida.</div>' +
-        '<div class="stack duas-colunas">' +
-        list.map((r) => cardLancamento(r, prep.mapaNome)).join("") +
-        '</div>'
-      );
+    function renderRelatorios(prep) {
+      let html = '<h1 class="titulo-pagina">Relatórios</h1>';
+      html += '<p class="subtitulo-pagina">Relatórios compartilhados ativos (link e QR).</p>';
+      if (!prep.partilhasLinhas.length) {
+        html += '<div class="painel"><div class="vazio">Nenhum relatório compartilhado ativo.</div></div>';
+      } else {
+        html += '<div class="painel">' + prep.partilhasLinhas
+          .map((p) => {
+            const mesesTxt = p.meses.length ? p.meses.map(fmtMesChave).join(", ") : "—";
+            return (
+              '<div class="linha">' +
+              '<div class="corpo">' +
+              '<div class="titulo">' + esc(p.igreja) + "</div>" +
+              '<div class="detalhe">Meses: ' + esc(mesesTxt) + "</div>" +
+              '<div class="detalhe">Criado em ' + esc(fmtData(p.criadoEm)) + "</div>" +
+              (p.arquivoPath ? '<div class="detalhe">' + esc(p.arquivoPath) + "</div>" : "") +
+              (p.igrejaOrfa ? '<div class="etiquetas"><span class="etiqueta perigo">Igreja não encontrada</span></div>' : "") +
+              "</div>" +
+              '<button type="button" class="btn-icone" data-excluir-partilha="' + esc(p.id) + '" title="Excluir" aria-label="Excluir relatório compartilhado">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+              "</button>" +
+              "</div>"
+            );
+          })
+          .join("") + "</div>";
+      }
+      return html;
     }
 
     function render() {
       const prep = prepararDados();
 
+      contIgrejas.textContent = String(cache.igrejas.length);
+      contMembros.textContent = String(cache.membros.length);
+      contRelatorios.textContent = String(prep.partilhasLinhas.length);
       if (prep.orfaos.length) {
-        tabOrfaos.classList.remove("hidden");
-        tabOrfaos.querySelector("span").textContent = "Órfãos (" + prep.orfaos.length + ")";
+        contOrfaos.classList.remove("hidden");
+        contOrfaos.textContent = String(prep.orfaos.length);
       } else {
-        tabOrfaos.classList.add("hidden");
-        if (tabAtual === "orfaos") tabAtual = "resumo";
+        contOrfaos.classList.add("hidden");
+        if (secao === "orfaos") secao = "inicio";
       }
 
-      const abaAtiva = tabAtual === "detalhe" ? "igrejas" : tabAtual;
-      tabsEl.querySelectorAll(".tab").forEach((t) => {
-        t.classList.toggle("active", t.getAttribute("data-tab") === abaAtiva);
+      document.querySelectorAll("#navLista .nav-item").forEach((item) => {
+        item.classList.toggle("ativo", item.getAttribute("data-secao") === secao);
       });
 
-      if (tabAtual === "igrejas") {
-        root.innerHTML = detalheIgrejaId ? renderDetalhe(prep) : renderIgrejas(prep);
-      } else if (tabAtual === "membros") root.innerHTML = renderMembros(prep);
-      else if (tabAtual === "orfaos") root.innerHTML = renderOrfaos(prep);
-      else root.innerHTML = renderResumo(prep);
+      if (secao === "igrejas") tela.innerHTML = renderIgrejas(prep);
+      else if (secao === "detalheIgreja") tela.innerHTML = renderDetalheIgreja(prep);
+      else if (secao === "membros") tela.innerHTML = renderMembros(prep);
+      else if (secao === "lancamentos") tela.innerHTML = renderLancamentos(prep);
+      else if (secao === "orfaos") tela.innerHTML = renderOrfaos(prep);
+      else if (secao === "relatorios") tela.innerHTML = renderRelatorios(prep);
+      else tela.innerHTML = renderInicio(prep);
 
-      bindDeletes();
-      bindFerramentas();
+      // Atalhos (botões data-ir) das telas
+      tela.querySelectorAll("[data-ir]").forEach((btn) => {
+        btn.onclick = () => mostrarSecao(btn.getAttribute("data-ir"));
+      });
+
+      // Abrir detalhe da igreja
+      tela.querySelectorAll("[data-abrir-igreja]").forEach((btn) => {
+        btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
+      });
+
+      // Busca de igrejas (só atualiza a lista, sem perder o foco)
+      const buscaIgreja = document.getElementById("buscaIgreja");
+      if (buscaIgreja) {
+        buscaIgreja.oninput = () => {
+          filtros.igrejaBusca = buscaIgreja.value;
+          const lista = document.getElementById("listaIgrejas");
+          if (lista) lista.innerHTML = renderListaIgrejas(prepararDados());
+          ligarExclusoes();
+          ligarAbrirIgreja();
+        };
+      }
+      tela.querySelectorAll("[data-filtro-igreja]").forEach((btn) => {
+        btn.onclick = () => {
+          filtros.igrejaStatus = btn.getAttribute("data-filtro-igreja");
+          render();
+        };
+      });
+
+      // Busca e filtros de membros
+      const buscaMembro = document.getElementById("buscaMembro");
+      if (buscaMembro) {
+        buscaMembro.oninput = () => {
+          filtros.membroBusca = buscaMembro.value;
+          const lista = document.getElementById("listaMembros");
+          if (lista) lista.innerHTML = renderListaMembros(prepararDados());
+          ligarExclusoes();
+        };
+      }
+      const filtroIgrejaMembro = document.getElementById("filtroIgrejaMembro");
+      if (filtroIgrejaMembro) {
+        filtroIgrejaMembro.onchange = () => {
+          filtros.membroIgreja = filtroIgrejaMembro.value;
+          render();
+        };
+      }
+      tela.querySelectorAll("[data-filtro-papel]").forEach((btn) => {
+        btn.onclick = () => {
+          filtros.membroPapel = btn.getAttribute("data-filtro-papel");
+          render();
+        };
+      });
+
+      ligarExclusoes();
     }
 
-    tabsEl.querySelectorAll(".tab").forEach((t) => {
-      t.onclick = () => {
-        tabAtual = t.getAttribute("data-tab");
-        detalheIgrejaId = null;
-        render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
-    });
+    function ligarAbrirIgreja() {
+      tela.querySelectorAll("[data-abrir-igreja]").forEach((btn) => {
+        btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
+      });
+    }
 
-    async function carregar(silencioso) {
+    /* ---------- Carregamento ---------- */
+
+    async function carregarTudo(silencioso) {
       if (!silencioso) {
-        root.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px;">Carregando...</div>';
+        tela.innerHTML = '<div class="carregando">Carregando dados…</div>';
       }
-      const [igrejasSnap, membrosSnap, registrosSnap] = await Promise.all([
+      const [igrejasSnap, membrosSnap, registrosSnap, partilhasSnap] = await Promise.all([
         getDocs(collection(db, "igrejas")),
         getDocs(collection(db, "membros")),
         getDocs(collection(db, "registros")),
+        getDocs(collection(db, "relatoriosCompartilhados")),
       ]);
 
       cache = {
         igrejas: igrejasSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
         membros: membrosSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
         registros: registrosSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        partilhas: partilhasSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
       };
       render();
     }
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        telaLogin("");
+        mostrarLogin("");
         return;
       }
-      if (!emailOk(user)) {
+      if (!emailPermitido(user)) {
         await sair();
-        telaLogin("Conta não autorizada.");
+        mostrarLogin("Conta não autorizada.");
         return;
       }
 
-      quem.textContent = user.email || "";
-      tabsEl.classList.remove("hidden");
-      acoes.innerHTML =
-        '<button type="button" class="btn" id="btnRefresh" title="Atualizar"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>' +
-        '<button type="button" class="btn btn-danger" id="btnSair">Sair</button>';
-      document.getElementById("btnSair").onclick = () => sair();
-      document.getElementById("btnRefresh").onclick = () => carregar();
+      emailUsuario.textContent = user.email || "";
+      quemTopo.textContent = user.email || "";
+      document.body.classList.remove("sem-login");
 
       try {
-        await carregar();
+        await carregarTudo();
       } catch (e) {
-        root.innerHTML = '<div class="banner err">Erro ao carregar dados.</div>';
+        tela.innerHTML = '<div class="aviso erro">Erro ao carregar dados.</div>';
       }
     });
   </script>
