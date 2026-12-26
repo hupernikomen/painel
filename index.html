@@ -250,7 +250,6 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn-acento { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-    .btn-perigo { background: var(--danger-soft); border-color: rgba(226, 96, 77, 0.35); color: var(--danger); }
     .btn-largo { width: 100%; }
 
     /* ---------- Avisos ---------- */
@@ -476,9 +475,6 @@
     .info-linha .valor { text-align: right; font-weight: 700; word-break: break-word; }
     .info-linha .valor.perigo { color: var(--danger); }
 
-    .zona-perigo { margin-top: 22px; }
-    .zona-perigo .btn { width: 100%; }
-
     /* ---------- Vazio / carregando ---------- */
     .vazio {
       text-align: center;
@@ -489,35 +485,6 @@
     }
     .vazio svg { width: 30px; height: 30px; color: var(--faint); margin-bottom: 10px; }
     .carregando { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 13.5px; }
-
-    /* ---------- Modal (diálogo central) ---------- */
-    .modal-veio {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(0, 0, 0, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .modal {
-      width: 100%;
-      max-width: 380px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-lg);
-      padding: 22px 20px 18px;
-      animation: surgir 0.18s ease-out;
-    }
-    @keyframes surgir {
-      from { transform: scale(0.96); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    .modal h3 { margin: 0 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
-    .modal p { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
-    .modal-acoes { display: flex; gap: 10px; }
-    .modal-acoes .btn { flex: 1; }
 
     /* ---------- Desktop ---------- */
     @media (min-width: 900px) {
@@ -567,7 +534,7 @@
           <span class="contador neutro" id="contMembros">0</span>
         </button>
         <button type="button" class="nav-item" data-secao="lancamentos">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
           <span class="rotulo">Lançamentos</span>
         </button>
         <button type="button" class="nav-item" data-secao="orfaos">
@@ -609,18 +576,6 @@
     </div>
   </div>
 
-  <!-- Confirmação (diálogo central) -->
-  <div id="modal" class="modal-veio hidden">
-    <div class="modal" role="dialog" aria-modal="true">
-      <h3 id="modalTitulo">Confirmar</h3>
-      <p id="modalTexto">Tem certeza?</p>
-      <div class="modal-acoes">
-        <button type="button" class="btn" id="btnModalCancelar">Cancelar</button>
-        <button type="button" class="btn btn-perigo" id="btnModalConfirmar">Excluir</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
     import {
@@ -634,10 +589,6 @@
       getFirestore,
       collection,
       getDocs,
-      doc,
-      deleteDoc,
-      query,
-      where,
     } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
     const EMAILS_PERMITIDOS = ["hupcontato@gmail.com"];
@@ -672,16 +623,10 @@
     const contMembros = document.getElementById("contMembros");
     const contOrfaos = document.getElementById("contOrfaos");
     const contRelatorios = document.getElementById("contRelatorios");
-    const modal = document.getElementById("modal");
-    const modalTitulo = document.getElementById("modalTitulo");
-    const modalTexto = document.getElementById("modalTexto");
-    const btnModalCancelar = document.getElementById("btnModalCancelar");
-    const btnModalConfirmar = document.getElementById("btnModalConfirmar");
 
     let cache = { igrejas: [], membros: [], registros: [], partilhas: [] };
     let secao = "inicio";
     let igrejaAberta = null;
-    let confirmacaoPendente = null;
     let filtros = {
       igrejaBusca: "",
       igrejaStatus: "todas",
@@ -742,8 +687,14 @@
       return MESES_CURTO[mes - 1] + "/" + m[1];
     }
 
+    // Igual ao servidor (excluirIgrejasInativas): a atividade de um registro é o
+    // MAIOR valor entre createdAt, data e reg — não o primeiro presente.
     function tsDoRegistro(item) {
-      return paraMs(item?.reg ?? item?.data ?? item?.createdAt ?? 0);
+      return Math.max(
+        paraMs(item?.createdAt),
+        paraMs(item?.data),
+        paraMs(item?.reg)
+      );
     }
 
     function esc(s) {
@@ -793,76 +744,6 @@
       const n = mapa.get(id);
       if (n) return { nome: n, orfao: false };
       return { nome: "Igreja não encontrada", orfao: true, id };
-    }
-
-    /* ---------- Confirmação ---------- */
-
-    function pedirConfirmacao(titulo, texto, aoConfirmar) {
-      modalTitulo.textContent = titulo;
-      modalTexto.textContent = texto;
-      confirmacaoPendente = aoConfirmar;
-      modal.classList.remove("hidden");
-    }
-
-    function fecharConfirmacao() {
-      confirmacaoPendente = null;
-      modal.classList.add("hidden");
-    }
-
-    btnModalCancelar.onclick = () => fecharConfirmacao();
-    btnModalConfirmar.onclick = async () => {
-      const fn = confirmacaoPendente;
-      fecharConfirmacao();
-      if (!fn) return;
-      try {
-        await fn();
-      } catch (e) {
-        alert("Erro: " + (e?.message || e?.code || "falha"));
-      }
-    };
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) fecharConfirmacao();
-    });
-
-    /* ---------- Exclusões (cliente, como no painel atual) ---------- */
-
-    async function apagarPorCampo(colecao, campo, valor) {
-      const q = query(collection(db, colecao), where(campo, "==", valor));
-      const snap = await getDocs(q);
-      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
-      return snap.size;
-    }
-
-    async function excluirIgreja(id, nome) {
-      if (!id) return;
-      const nM = await apagarPorCampo("membros", "igrejaId", id);
-      const nR = await apagarPorCampo("registros", "igrejaId", id);
-      try {
-        await apagarPorCampo("caixinhas", "igrejaId", id);
-      } catch (_) {}
-      await deleteDoc(doc(db, "igrejas", id));
-      igrejaAberta = null;
-      secao = "igrejas";
-      await carregarTudo(true);
-      alert('Igreja "' + nome + '" excluída.\nMembros: ' + nM + "\nRegistros: " + nR);
-    }
-
-    async function excluirLancamento(id) {
-      if (!id) return;
-      await deleteDoc(doc(db, "registros", id));
-      await carregarTudo(true);
-    }
-
-    async function excluirMembro(id) {
-      if (!id) return;
-      await deleteDoc(doc(db, "membros", id));
-      await carregarTudo(true);
-    }
-
-    async function excluirPartilha(id) {
-      if (!id) return;
-      await deleteDoc(doc(db, "relatoriosCompartilhados", id));
-      await carregarTudo(true);
     }
 
     /* ---------- Login ---------- */
@@ -939,12 +820,24 @@
         .slice(0, QTD_ULTIMOS);
 
       const agora = Date.now();
-      const limiteSemMovimento = agora - DIAS_SEM_MOVIMENTO * 24 * 60 * 60 * 1000;
+      const LIMITE_MS = DIAS_SEM_MOVIMENTO * 24 * 60 * 60 * 1000;
 
       const linhasIgreja = igrejas
         .map((ig) => {
           const ult = ultimoPorIgreja[ig.id];
           const prem = statusPremium(ig);
+          // Data de criação da igreja: usada como última atividade quando não há
+          // nenhum registro — igual ao servidor. 0 = não determinável.
+          const criacao = Math.max(
+            paraMs(ig.createdAt),
+            paraMs(ig.criadoEm),
+            paraMs(ig.dataCriacao),
+            paraMs(ig.reg)
+          );
+          const ultimaAtividade = ult ? ult.ts : criacao;
+          // Só é "sem movimento" quando a data é conhecida E passou de 30 dias
+          // (estritamente mais) — igual à regra que a limpeza das 03:00 aplica.
+          const semMovimento = Boolean(ultimaAtividade) && (agora - ultimaAtividade > LIMITE_MS);
           return {
             id: ig.id,
             nome: ig.nome || "Igreja",
@@ -952,11 +845,12 @@
             saldo: saldoPorIgreja[ig.id] || 0,
             ultimo: ult?.ts || 0,
             ultimoItem: ult?.item || null,
+            criacao,
             exclusao: paraMs(ig.exclusaoPrevistaEm),
             premium: prem.rotulo,
             premiumClasse: prem.classe,
             premiumExpira: prem.expira,
-            semMovimento: !ult || ult.ts < limiteSemMovimento,
+            semMovimento,
           };
         })
         .sort((a, b) => b.ultimo - a.ultimo);
@@ -1055,50 +949,6 @@
 
     /* ---------- Renderização ---------- */
 
-    function ligarExclusoes() {
-      tela.querySelectorAll("[data-excluir-igreja]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.getAttribute("data-excluir-igreja");
-          const nome = btn.getAttribute("data-nome") || id;
-          pedirConfirmacao(
-            "Excluir igreja?",
-            'Vai apagar "' + nome + '" e todos os seus vínculos (membros, lançamentos e caixinhas).',
-            () => excluirIgreja(id, nome)
-          );
-        };
-      });
-      tela.querySelectorAll("[data-excluir-lancamento]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.getAttribute("data-excluir-lancamento");
-          pedirConfirmacao(
-            "Excluir lançamento?",
-            "Este lançamento será removido imediatamente.",
-            () => excluirLancamento(id)
-          );
-        };
-      });
-      tela.querySelectorAll("[data-excluir-membro]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.getAttribute("data-excluir-membro");
-          pedirConfirmacao(
-            "Remover membro?",
-            "Só remove o vínculo com a igreja.",
-            () => excluirMembro(id)
-          );
-        };
-      });
-      tela.querySelectorAll("[data-excluir-partilha]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.getAttribute("data-excluir-partilha");
-          pedirConfirmacao(
-            "Excluir relatório compartilhado?",
-            "O link e o QR deixam de funcionar. O arquivo PDF fica órfão no armazenamento.",
-            () => excluirPartilha(id)
-          );
-        };
-      });
-    }
-
     function linhaLancamento(item, mapaNome) {
       const info = igrejaDeId(item.igrejaId, mapaNome);
       const saida = ehSaida(item);
@@ -1113,9 +963,6 @@
         '<div class="valor ' + (saida ? "saida" : "entrada") + '">' + (saida ? "− " : "+ ") + dinheiro.format(valorDoRegistro(item)) + "</div>" +
         '<div class="meta">' + esc(fmtData(tsDoRegistro(item))) + "</div>" +
         "</div>" +
-        '<button type="button" class="btn-icone" data-excluir-lancamento="' + esc(item.id) + '" title="Excluir" aria-label="Excluir lançamento">' +
-        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
-        "</button>" +
         "</div>"
       );
     }
@@ -1154,8 +1001,8 @@
 
       html += '<div class="titulo-secao">Seções</div>';
       html += '<div class="grade-secoes">';
-      html += '<button type="button" class="cartao-secao" data-ir="igrejas"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg></span><strong>Igrejas</strong><span>' + igrejas.length + " cadastrada(s) · saldo, membros e exclusão</span></button>";
-      html += '<button type="button" class="cartao-secao" data-ir="membros"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></span><strong>Membros</strong><span>' + membros.length + " vínculo(s) · papéis e remoção</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="igrejas"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg></span><strong>Igrejas</strong><span>' + igrejas.length + " cadastrada(s) · saldo, membros e status</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="membros"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></span><strong>Membros</strong><span>' + membros.length + " vínculo(s) · papéis e igrejas</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="lancamentos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span><strong>Lançamentos</strong><span>Os ' + QTD_ULTIMOS + " mais recentes de todas as igrejas</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="orfaos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></span><strong>Órfãos</strong><span>' + prep.orfaos.length + " registro(s) sem igreja válida</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="relatorios"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span><strong>Relatórios</strong><span>' + prep.partilhasLinhas.length + " compartilhamento(s) ativo(s)</span></button>";
@@ -1244,7 +1091,7 @@
       html += '<div class="saldo-grande">' + dinheiro.format(ig.saldo) + "</div>";
       html += '<div class="info-lista">';
       html += '<div class="info-linha"><span class="chave">Status Premium</span><span class="valor">' + esc(ig.premium) + (ig.premiumExpira ? " · até " + esc(fmtDataCurta(ig.premiumExpira)) : "") + "</span></div>";
-      html += '<div class="info-linha"><span class="chave">Último movimento</span><span class="valor">' + (ult ? esc(ult.descricao || ult.tipo || "—") + " · " + esc(fmtData(ig.ultimo)) : "Nenhum") + "</span></div>";
+      html += '<div class="info-linha"><span class="chave">Último movimento</span><span class="valor">' + (ult ? esc(ult.descricao || ult.tipo || "—") + " · " + esc(fmtData(ig.ultimo)) : (ig.criacao ? "Criação · " + esc(fmtData(ig.criacao)) : "Nenhum")) + "</span></div>";
       if (ult) {
         html += '<div class="info-linha"><span class="chave">Valor do último</span><span class="valor">' + dinheiro.format(valorDoRegistro(ult)) + "</span></div>";
       }
@@ -1270,16 +1117,12 @@
               '<div class="titulo">' + esc(m.email || m.uid || "—") + "</div>" +
               '<div class="detalhe">' + esc(rotuloPapel(m.papel)) + "</div>" +
               "</div>" +
-              '<button type="button" class="btn-icone" data-excluir-membro="' + esc(m.id) + '" title="Remover" aria-label="Remover membro">' +
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
-              "</button>" +
               "</div>"
             );
           })
           .join("") + "</div>";
       }
 
-      html += '<div class="zona-perigo"><button type="button" class="btn btn-perigo" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir igreja</button></div>';
       return html;
     }
 
@@ -1317,9 +1160,6 @@
             (m.orfao ? '<span class="etiqueta perigo">Sem igreja</span>' : "") +
             "</div>" +
             "</div>" +
-            '<button type="button" class="btn-icone" data-excluir-membro="' + esc(m.id) + '" title="Remover" aria-label="Remover membro">' +
-            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
-            "</button>" +
             "</div>"
           );
         })
@@ -1368,7 +1208,7 @@
       if (!prep.orfaos.length) {
         html += '<div class="aviso ok">Nenhum registro órfão.</div>';
       } else {
-        html += '<div class="aviso alerta">' + iconeAlerta() + "<span>Lançamentos sem igreja válida. Exclua os que não fazem sentido manter.</span></div>";
+        html += '<div class="aviso alerta">' + iconeAlerta() + "<span>Lançamentos sem igreja válida.</span></div>";
         html += '<div class="painel">' + prep.orfaos.map((item) => linhaLancamento(item, prep.mapaNome)).join("") + "</div>";
       }
       return html;
@@ -1392,9 +1232,6 @@
               (p.arquivoPath ? '<div class="detalhe">' + esc(p.arquivoPath) + "</div>" : "") +
               (p.igrejaOrfa ? '<div class="etiquetas"><span class="etiqueta perigo">Igreja não encontrada</span></div>' : "") +
               "</div>" +
-              '<button type="button" class="btn-icone" data-excluir-partilha="' + esc(p.id) + '" title="Excluir" aria-label="Excluir relatório compartilhado">' +
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
-              "</button>" +
               "</div>"
             );
           })
@@ -1446,7 +1283,6 @@
           filtros.igrejaBusca = buscaIgreja.value;
           const lista = document.getElementById("listaIgrejas");
           if (lista) lista.innerHTML = renderListaIgrejas(prepararDados());
-          ligarExclusoes();
           ligarAbrirIgreja();
         };
       }
@@ -1464,7 +1300,6 @@
           filtros.membroBusca = buscaMembro.value;
           const lista = document.getElementById("listaMembros");
           if (lista) lista.innerHTML = renderListaMembros(prepararDados());
-          ligarExclusoes();
         };
       }
       const filtroIgrejaMembro = document.getElementById("filtroIgrejaMembro");
@@ -1480,8 +1315,6 @@
           render();
         };
       });
-
-      ligarExclusoes();
     }
 
     function ligarAbrirIgreja() {
