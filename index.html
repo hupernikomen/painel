@@ -252,6 +252,25 @@
     .btn-acento { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .btn-largo { width: 100%; }
 
+    /* Botão de excluir arquivo órfão (só na seção Órfãos) */
+    .btn-excluir-arquivo {
+      margin-top: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(226, 96, 77, 0.45);
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+    }
+    .btn-excluir-arquivo:active { transform: scale(0.97); }
+    .btn-excluir-arquivo:disabled { opacity: 0.55; cursor: default; }
+
     /* ---------- Avisos ---------- */
     .aviso {
       border-radius: var(--r-md);
@@ -534,7 +553,7 @@
           <span class="contador neutro" id="contMembros">0</span>
         </button>
         <button type="button" class="nav-item" data-secao="lancamentos">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
           <span class="rotulo">Lançamentos</span>
         </button>
         <button type="button" class="nav-item" data-secao="orfaos">
@@ -589,11 +608,18 @@
       getFirestore,
       collection,
       getDocs,
+      doc,
+      updateDoc,
+      deleteField,
     } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+    import {
+      getStorage,
+      ref,
+      deleteObject,
+    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
 
     const EMAILS_PERMITIDOS = ["hupcontato@gmail.com"];
     const QTD_ULTIMOS = 15;
-    const DIAS_SEM_MOVIMENTO = 30;
 
     const firebaseConfig = {
       apiKey: "AIzaSyDJFnhKXoUqKSIzsffYWkJ7qGIuEUhlUFs",
@@ -607,6 +633,7 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const storage = getStorage(app);
 
     const MESES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -730,67 +757,20 @@
       return papel || "—";
     }
 
-    // Status de liberação de relatórios — igual ao app (planoRegras.js:
-    // avaliarStatusRelatorioIgreja + reports_srv.js: formatarMensagemStatusRelatorio).
-    // É o texto que aparece abaixo do calendário em Reports: "Acesso vitalício",
-    // "N dias restantes de liberação de relatórios." ou o aviso de prazo encerrado.
-    function isPlanoVitalicio(ig) {
-      const temFlag = Boolean(ig?.acessoVitalicio || ig?.vitalicio || ig?.relatorioVitalicio);
-      const expiraNulo =
-        Object.prototype.hasOwnProperty.call(ig || {}, "relatorioExpiraEm") &&
-        ig.relatorioExpiraEm === null;
-      return temFlag || expiraNulo;
-    }
-
-    function obterExpiracaoRelatorioMs(ig) {
-      const raw = ig?.relatorioExpiraEm ?? ig?.expiraRelatorioEm ?? ig?.liberadoRelatorioAte ?? 0;
-      return paraMs(raw);
-    }
-
-    function obterCriacaoIgrejaMs(ig) {
-      const raw = ig?.createdAt ?? ig?.criadoEm ?? ig?.dataCriacao ?? ig?.reg ?? 0;
-      return paraMs(raw);
-    }
-
-    // modo: "VITALICIO" | "LIBERADO" | "ENCERRADO".
-    // rotulo é a forma curta (etiqueta na lista); mensagem é o texto completo do app.
+    // Status de anúncios — 28 Dez 2026: não existe mais plano.
+    // Relatórios são livres para todos; o único marcador é `isPremium`:
+    // true → sem anúncios, para sempre (pagamento único de R$ 14,90);
+    // false/ausente → com anúncios. As funções antigas de status de
+    // liberação (`isPlanoVitalicio`, `obterExpiracaoRelatorioMs`,
+    // `obterCriacaoIgrejaMs` — 90 dias grátis, vitalício, prazo
+    // encerrado) foram removidas junto com os planos.
+    // modo: "PREMIUM" | "COM_ANUNCIOS".
+    // rotulo é a forma curta (etiqueta na lista); mensagem é o texto completo.
     function statusRelatorio(ig) {
-      if (isPlanoVitalicio(ig)) {
-        return { modo: "VITALICIO", rotulo: "Acesso vitalício", classe: "ok", mensagem: "Acesso vitalício" };
+      if (ig?.isPremium) {
+        return { modo: "PREMIUM", rotulo: "Premium", classe: "ok", mensagem: "Anúncios removidos para sempre (pagamento único de R$ 14,90)." };
       }
-      const agora = Date.now();
-      const expira = obterExpiracaoRelatorioMs(ig);
-      if (expira > 0) {
-        if (expira > agora) {
-          const dias = Math.max(1, Math.ceil((expira - agora) / (24 * 60 * 60 * 1000)));
-          const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
-          const rotulo = dias + (dias === 1 ? " dia de relatórios" : " dias de relatórios");
-          return { modo: "LIBERADO", rotulo, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
-        }
-        return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
-      }
-      const criacao = obterCriacaoIgrejaMs(ig);
-      if (criacao > 0) {
-        const fimGratis = criacao + 90 * 24 * 60 * 60 * 1000;
-        if (fimGratis > agora) {
-          const dias = Math.max(1, Math.ceil((fimGratis - agora) / (24 * 60 * 60 * 1000)));
-          const texto = dias + (dias === 1 ? " dia restante" : " dias restantes");
-          const rotulo = dias + (dias === 1 ? " dia de relatórios" : " dias de relatórios");
-          return { modo: "LIBERADO", rotulo, classe: "acento", mensagem: texto + " de liberação de relatórios.", dias };
-        }
-      }
-      return { modo: "ENCERRADO", rotulo: "Prazo encerrado", classe: "perigo", mensagem: "Prazo encerrado. Toque em Liberar Relatório para liberar 15 dias por R$ 1,00 via Pix." };
-    }
-
-    // Fim do período pago, em ms (0 = nenhum pagamento ativo). O período
-    // gratuito de 90 dias NÃO protege: só conta pagamento — relatório pago
-    // (relatorioExpiraEm no futuro + marcador de pagamento) ou premium
-    // ativo. Mesma regra do servidor (excluirIgrejasInativas).
-    function fimPagamentoAtivoMs(ig) {
-      const jaPagouRelatorio = Boolean(ig?.ultimoPagamentoRelatorioEm || ig?.valorUltimoPagamentoRelatorio);
-      const fimRelatorio = jaPagouRelatorio ? paraMs(ig?.relatorioExpiraEm) : 0;
-      const fimPremium = ig?.isPremium ? paraMs(ig?.dataExpiracaoPremium) : 0;
-      return Math.max(fimRelatorio, fimPremium);
+      return { modo: "COM_ANUNCIOS", rotulo: "Com anúncios", classe: "", mensagem: "Relatórios livres. Anúncios ativos — pague R$ 14,90 uma vez para remover para sempre." };
     }
 
     function igrejaDeId(id, mapa) {
@@ -874,7 +854,6 @@
         .slice(0, QTD_ULTIMOS);
 
       const agora = Date.now();
-      const LIMITE_MS = DIAS_SEM_MOVIMENTO * 24 * 60 * 60 * 1000;
 
       const linhasIgreja = igrejas
         .map((ig) => {
@@ -889,26 +868,13 @@
             paraMs(ig.reg)
           );
           const ultimaAtividade = ult ? ult.ts : criacao;
-          // Regra de exclusão (igual ao servidor): só é "sem movimento" quando
-          // a inatividade passa de 30 dias (estritamente) E a igreja não está
-          // protegida — acesso vitalício nunca é excluído, e pagamento ativo
-          // adia a exclusão até o fim do pagamento. O período grátis de 90
-          // dias NÃO protege: igreja inativa nele é excluída mesmo assim.
-          const vitalicia = isPlanoVitalicio(ig);
-          const fimPagamento = fimPagamentoAtivoMs(ig);
-          const protegida = vitalicia || fimPagamento > agora;
-          const semMovimento = Boolean(ultimaAtividade) && (agora - ultimaAtividade > LIMITE_MS) && !protegida;
-          // Dias de inatividade (0 = movimento hoje). null = data indeterminável.
+          // Dias sem movimento (0 = movimento hoje). null = data
+          // indeterminável. Informação pura: nenhuma igreja é mais
+          // excluída por ficar parada (a regra automática foi retirada
+          // em 28 Dez 2026).
           const diasInatividade = ultimaAtividade
             ? Math.max(0, Math.floor((agora - ultimaAtividade) / (24 * 60 * 60 * 1000)))
             : null;
-          const exclusaoInfo = vitalicia
-            ? "Nunca — acesso vitalício"
-            : fimPagamento > agora
-            ? "Após " + fmtDataCurta(fimPagamento) + " (fim do pagamento)"
-            : semMovimento
-            ? "Na próxima varredura (03:00)"
-            : "Não — dentro do prazo de 30 dias";
           return {
             id: ig.id,
             nome: ig.nome || "Igreja",
@@ -923,16 +889,11 @@
             relatorioModo: rel.modo,
             relatorioMensagem: rel.mensagem,
             diasInatividade,
-            vitalicia,
-            fimPagamento,
-            exclusaoInfo,
-            semMovimento,
           };
         })
         .sort((a, b) => b.ultimo - a.ultimo);
 
       const exclusoesAgendadas = linhasIgreja.filter((ig) => ig.exclusao);
-      const semMovimento = linhasIgreja.filter((ig) => ig.semMovimento);
 
       const membrosLinhas = membros
         .map((m) => {
@@ -977,7 +938,6 @@
         ultimos,
         linhasIgreja,
         exclusoesAgendadas,
-        semMovimento,
         membrosLinhas,
         partilhasLinhas,
         saldoTotal,
@@ -1025,9 +985,12 @@
 
     /* ---------- Renderização ---------- */
 
-    function linhaLancamento(item, mapaNome) {
+    function linhaLancamento(item, mapaNome, comExcluirArquivo) {
       const info = igrejaDeId(item.igrejaId, mapaNome);
       const saida = ehSaida(item);
+      const temArquivo =
+        typeof item.reciboUrl === "string" &&
+        (item.reciboUrl.indexOf("http") === 0 || item.reciboUrl.indexOf("gs://") === 0);
       return (
         '<div class="linha">' +
         '<div class="corpo">' +
@@ -1038,6 +1001,9 @@
         '<div class="lateral">' +
         '<div class="valor ' + (saida ? "saida" : "entrada") + '">' + (saida ? "− " : "+ ") + dinheiro.format(valorDoRegistro(item)) + "</div>" +
         '<div class="meta">' + esc(fmtData(tsDoRegistro(item))) + "</div>" +
+        (comExcluirArquivo && temArquivo
+          ? '<button type="button" class="btn-excluir-arquivo" data-excluir-arquivo="' + esc(item.id) + '" data-arquivo="' + esc(item.reciboUrl) + '">Excluir arquivo</button>'
+          : "") +
         "</div>" +
         "</div>"
       );
@@ -1061,8 +1027,8 @@
       html += "</div>";
 
       html += '<div class="titulo-secao">Atenção</div>';
-      if (!prep.orfaos.length && !prep.exclusoesAgendadas.length && !prep.semMovimento.length) {
-        html += '<div class="aviso ok">Tudo em ordem. Nenhum órfão, nenhuma exclusão agendada e nenhuma igreja parada.</div>';
+      if (!prep.orfaos.length && !prep.exclusoesAgendadas.length) {
+        html += '<div class="aviso ok">Tudo em ordem. Nenhum órfão e nenhuma exclusão agendada.</div>';
       } else {
         if (prep.orfaos.length) {
           html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="orfaos">' + iconeAlerta() + "<span>" + prep.orfaos.length + " lançamento(s) sem igreja válida.</span></button>";
@@ -1070,16 +1036,13 @@
         if (prep.exclusoesAgendadas.length) {
           html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="igrejas">' + iconeAlerta() + "<span>" + prep.exclusoesAgendadas.length + " igreja(s) com exclusão agendada: " + esc(prep.exclusoesAgendadas.map((ig) => ig.nome).join(", ")) + ".</span></button>";
         }
-        if (prep.semMovimento.length) {
-          html += '<button type="button" class="aviso alerta" style="width:100%; text-align:left;" data-ir="igrejas">' + iconeAlerta() + "<span>" + prep.semMovimento.length + " igreja(s) sem movimento há mais de " + DIAS_SEM_MOVIMENTO + " dias: " + esc(prep.semMovimento.map((ig) => ig.nome).join(", ")) + ".</span></button>";
-        }
       }
 
       html += '<div class="titulo-secao">Seções</div>';
       html += '<div class="grade-secoes">';
       html += '<button type="button" class="cartao-secao" data-ir="igrejas"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m3 0v-4a1 1 0 011-1h2a1 1 0 011 1v4m-4 0h4"/></svg></span><strong>Igrejas</strong><span>' + igrejas.length + " cadastrada(s) · saldo, membros e status</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="membros"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></span><strong>Membros</strong><span>' + membros.length + " vínculo(s) · papéis e igrejas</span></button>";
-      html += '<button type="button" class="cartao-secao" data-ir="lancamentos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span><strong>Lançamentos</strong><span>Os ' + QTD_ULTIMOS + " mais recentes de todas as igrejas</span></button>";
+      html += '<button type="button" class="cartao-secao" data-ir="lancamentos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span><strong>Lançamentos</strong><span>Os ' + QTD_ULTIMOS + " mais recentes de todas as igrejas</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="orfaos"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></span><strong>Órfãos</strong><span>' + prep.orfaos.length + " registro(s) sem igreja válida</span></button>";
       html += '<button type="button" class="cartao-secao" data-ir="relatorios"><span class="icone"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span><strong>Relatórios</strong><span>' + prep.partilhasLinhas.length + " compartilhamento(s) ativo(s)</span></button>";
       html += "</div>";
@@ -1096,9 +1059,8 @@
     function filtrarIgrejas(prep) {
       const busca = filtros.igrejaBusca.trim().toLowerCase();
       return prep.linhasIgreja.filter((ig) => {
-        if (filtros.igrejaStatus === "vitalicio" && ig.relatorioModo !== "VITALICIO") return false;
-        if (filtros.igrejaStatus === "liberado" && ig.relatorioModo !== "LIBERADO") return false;
-        if (filtros.igrejaStatus === "encerrado" && ig.relatorioModo !== "ENCERRADO") return false;
+        if (filtros.igrejaStatus === "premium" && ig.relatorioModo !== "PREMIUM") return false;
+        if (filtros.igrejaStatus === "com-anuncios" && ig.relatorioModo !== "COM_ANUNCIOS") return false;
         if (filtros.igrejaStatus === "exclusao" && !ig.exclusao) return false;
         if (busca && !ig.nome.toLowerCase().includes(busca)) return false;
         return true;
@@ -1121,7 +1083,6 @@
             '<div class="etiquetas">' +
             '<span class="etiqueta ' + ig.relatorioClasse + '">' + esc(ig.relatorio) + "</span>" +
             (ig.exclusao ? '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>" : "") +
-            (ig.semMovimento ? '<span class="etiqueta">Sem movimento</span>' : "") +
             "</div>" +
             "</div>" +
             '<div class="lateral"><div class="valor">' + dinheiro.format(ig.saldo) + '</div><div class="meta">saldo</div></div>' +
@@ -1139,9 +1100,8 @@
       html += '<div class="filtros">';
       const opcoes = [
         ["todas", "Todas"],
-        ["vitalicio", "Vitalício"],
-        ["liberado", "Liberado"],
-        ["encerrado", "Prazo encerrado"],
+        ["premium", "Premium"],
+        ["com-anuncios", "Com anúncios"],
         ["exclusao", "Exclusão agendada"],
       ];
       opcoes.forEach(([valor, rotulo]) => {
@@ -1168,19 +1128,17 @@
       html += '<div class="saldo-rotulo">Saldo da igreja</div>';
       html += '<div class="saldo-grande">' + dinheiro.format(ig.saldo) + "</div>";
       html += '<div class="info-lista">';
-      html += '<div class="info-linha"><span class="chave">Relatórios</span><span class="valor">' + esc(ig.relatorioMensagem) + "</span></div>";
+      html += '<div class="info-linha"><span class="chave">Anúncios</span><span class="valor">' + esc(ig.relatorioMensagem) + "</span></div>";
       html += '<div class="info-linha"><span class="chave">Último movimento</span><span class="valor">' + (ult ? esc(ult.descricao || ult.tipo || "—") + " · " + esc(fmtData(ig.ultimo)) : (ig.criacao ? "Criação · " + esc(fmtData(ig.criacao)) : "Nenhum")) + "</span></div>";
       if (ult) {
         html += '<div class="info-linha"><span class="chave">Valor do último</span><span class="valor">' + dinheiro.format(valorDoRegistro(ult)) + "</span></div>";
       }
       html += '<div class="info-linha"><span class="chave">Dias sem movimento</span><span class="valor">' + (ig.diasInatividade != null ? ig.diasInatividade + (ig.diasInatividade === 1 ? " dia" : " dias") : "—") + "</span></div>";
-      html += '<div class="info-linha"><span class="chave">Exclusão por inatividade</span><span class="valor">' + esc(ig.exclusaoInfo) + "</span></div>";
       html += '<div class="info-linha"><span class="chave">Exclusão agendada</span><span class="valor' + (ig.exclusao ? " perigo" : "") + '">' + (ig.exclusao ? esc(fmtData(ig.exclusao)) : "Não") + "</span></div>";
       html += "</div>";
       html += '<div class="etiquetas">';
       html += '<span class="etiqueta ' + ig.relatorioClasse + '">' + esc(ig.relatorio) + "</span>";
       if (ig.exclusao) html += '<span class="etiqueta perigo">Exclui ' + esc(fmtDataCurta(ig.exclusao)) + "</span>";
-      if (ig.semMovimento) html += '<span class="etiqueta">Sem movimento há ' + DIAS_SEM_MOVIMENTO + "+ dias</span>";
       html += "</div>";
       html += "</div>";
 
@@ -1284,12 +1242,12 @@
 
     function renderOrfaos(prep) {
       let html = '<h1 class="titulo-pagina">Órfãos</h1>';
-      html += '<p class="subtitulo-pagina">' + prep.orfaos.length + " lançamento(s) sem igreja válida.</p>";
+      html += '<p class="subtitulo-pagina">' + prep.orfaos.length + " lançamento(s) sem igreja válida. O botão “Excluir arquivo” aparece nos itens que têm comprovante.</p>";
       if (!prep.orfaos.length) {
         html += '<div class="aviso ok">Nenhum registro órfão.</div>';
       } else {
         html += '<div class="aviso alerta">' + iconeAlerta() + "<span>Lançamentos sem igreja válida.</span></div>";
-        html += '<div class="painel">' + prep.orfaos.map((item) => linhaLancamento(item, prep.mapaNome)).join("") + "</div>";
+        html += '<div class="painel">' + prep.orfaos.map((item) => linhaLancamento(item, prep.mapaNome, true)).join("") + "</div>";
       }
       return html;
     }
@@ -1356,6 +1314,12 @@
         btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
       });
 
+      // Excluir arquivo órfão (só na seção Órfãos)
+      tela.querySelectorAll("[data-excluir-arquivo]").forEach((btn) => {
+        btn.onclick = () =>
+          excluirArquivoOrfao(btn.getAttribute("data-excluir-arquivo"), btn.getAttribute("data-arquivo"), btn);
+      });
+
       // Busca de igrejas (só atualiza a lista, sem perder o foco)
       const buscaIgreja = document.getElementById("buscaIgreja");
       if (buscaIgreja) {
@@ -1404,6 +1368,35 @@
     }
 
     /* ---------- Carregamento ---------- */
+
+    // Exclui o arquivo de comprovante de um lançamento órfão no Storage
+    // e remove a referência dele no documento do registro. O lançamento
+    // continua na lista (só o arquivo é excluído).
+    async function excluirArquivoOrfao(registroId, arquivoUrl, btn) {
+      if (!registroId || !arquivoUrl) return;
+      if (
+        !window.confirm(
+          "Excluir o arquivo de comprovante deste lançamento órfão?\n\nO arquivo será apagado do armazenamento e a referência removida do registro. O lançamento continua na lista."
+        )
+      ) {
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Excluindo…";
+      try {
+        try {
+          await deleteObject(ref(storage, arquivoUrl));
+        } catch (e) {
+          if (!e || e.code !== "storage/object-not-found") throw e;
+          // O arquivo já não existia — segue para limpar a referência.
+        }
+        await updateDoc(doc(db, "registros", registroId), { reciboUrl: deleteField() });
+        await carregarTudo(true);
+      } catch (e) {
+        window.alert("Não foi possível excluir o arquivo. " + (e && e.message ? e.message : "Tente novamente."));
+        await carregarTudo(true);
+      }
+    }
 
     async function carregarTudo(silencioso) {
       if (!silencioso) {
