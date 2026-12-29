@@ -252,8 +252,8 @@
     .btn-acento { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .btn-largo { width: 100%; }
 
-    /* Botão de excluir arquivo órfão (só na seção Órfãos) */
-    .btn-excluir-arquivo {
+    /* Botão de excluir órfão (só na seção Órfãos) */
+    .btn-excluir {
       margin-top: 8px;
       height: 32px;
       padding: 0 12px;
@@ -268,8 +268,8 @@
       color: var(--danger);
       cursor: pointer;
     }
-    .btn-excluir-arquivo:active { transform: scale(0.97); }
-    .btn-excluir-arquivo:disabled { opacity: 0.55; cursor: default; }
+    .btn-excluir:active { transform: scale(0.97); }
+    .btn-excluir:disabled { opacity: 0.55; cursor: default; }
 
     /* ---------- Avisos ---------- */
     .aviso {
@@ -609,8 +609,7 @@
       collection,
       getDocs,
       doc,
-      updateDoc,
-      deleteField,
+      deleteDoc,
     } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
     import {
       getStorage,
@@ -988,9 +987,11 @@
     function linhaLancamento(item, mapaNome, comExcluirArquivo) {
       const info = igrejaDeId(item.igrejaId, mapaNome);
       const saida = ehSaida(item);
-      const temArquivo =
+      const arquivoUrl =
         typeof item.reciboUrl === "string" &&
-        (item.reciboUrl.indexOf("http") === 0 || item.reciboUrl.indexOf("gs://") === 0);
+        (item.reciboUrl.indexOf("http") === 0 || item.reciboUrl.indexOf("gs://") === 0)
+          ? item.reciboUrl
+          : "";
       return (
         '<div class="linha">' +
         '<div class="corpo">' +
@@ -1001,8 +1002,8 @@
         '<div class="lateral">' +
         '<div class="valor ' + (saida ? "saida" : "entrada") + '">' + (saida ? "− " : "+ ") + dinheiro.format(valorDoRegistro(item)) + "</div>" +
         '<div class="meta">' + esc(fmtData(tsDoRegistro(item))) + "</div>" +
-        (comExcluirArquivo && temArquivo
-          ? '<button type="button" class="btn-excluir-arquivo" data-excluir-arquivo="' + esc(item.id) + '" data-arquivo="' + esc(item.reciboUrl) + '">Excluir arquivo</button>'
+        (comExcluirArquivo
+          ? '<button type="button" class="btn-excluir" data-excluir-orfao="' + esc(item.id) + '" data-arquivo="' + esc(arquivoUrl) + '">Excluir</button>'
           : "") +
         "</div>" +
         "</div>"
@@ -1242,7 +1243,7 @@
 
     function renderOrfaos(prep) {
       let html = '<h1 class="titulo-pagina">Órfãos</h1>';
-      html += '<p class="subtitulo-pagina">' + prep.orfaos.length + " lançamento(s) sem igreja válida. O botão “Excluir arquivo” aparece nos itens que têm comprovante.</p>";
+      html += '<p class="subtitulo-pagina">' + prep.orfaos.length + " lançamento(s) sem igreja válida. O botão “Excluir” apaga o lançamento órfão e o arquivo de comprovante dele, se houver.</p>";
       if (!prep.orfaos.length) {
         html += '<div class="aviso ok">Nenhum registro órfão.</div>';
       } else {
@@ -1314,10 +1315,10 @@
         btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
       });
 
-      // Excluir arquivo órfão (só na seção Órfãos)
-      tela.querySelectorAll("[data-excluir-arquivo]").forEach((btn) => {
+      // Excluir órfão (só na seção Órfãos)
+      tela.querySelectorAll("[data-excluir-orfao]").forEach((btn) => {
         btn.onclick = () =>
-          excluirArquivoOrfao(btn.getAttribute("data-excluir-arquivo"), btn.getAttribute("data-arquivo"), btn);
+          excluirOrfao(btn.getAttribute("data-excluir-orfao"), btn.getAttribute("data-arquivo"), btn);
       });
 
       // Busca de igrejas (só atualiza a lista, sem perder o foco)
@@ -1369,14 +1370,17 @@
 
     /* ---------- Carregamento ---------- */
 
-    // Exclui o arquivo de comprovante de um lançamento órfão no Storage
-    // e remove a referência dele no documento do registro. O lançamento
-    // continua na lista (só o arquivo é excluído).
-    async function excluirArquivoOrfao(registroId, arquivoUrl, btn) {
-      if (!registroId || !arquivoUrl) return;
+    // Exclui um lançamento órfão: apaga o arquivo de comprovante dele
+    // no Storage (se houver) e apaga o documento do registro. O item
+    // some da lista. Só existe na seção Órfãos.
+    async function excluirOrfao(registroId, arquivoUrl, btn) {
+      if (!registroId) return;
+      const temArquivo = typeof arquivoUrl === "string" && arquivoUrl.length > 0;
       if (
         !window.confirm(
-          "Excluir o arquivo de comprovante deste lançamento órfão?\n\nO arquivo será apagado do armazenamento e a referência removida do registro. O lançamento continua na lista."
+          "Excluir este lançamento órfão?" +
+            (temArquivo ? "\n\nO arquivo de comprovante dele também será apagado do armazenamento." : "") +
+            "\n\nO lançamento será apagado e some da lista."
         )
       ) {
         return;
@@ -1384,16 +1388,18 @@
       btn.disabled = true;
       btn.textContent = "Excluindo…";
       try {
-        try {
-          await deleteObject(ref(storage, arquivoUrl));
-        } catch (e) {
-          if (!e || e.code !== "storage/object-not-found") throw e;
-          // O arquivo já não existia — segue para limpar a referência.
+        if (temArquivo) {
+          try {
+            await deleteObject(ref(storage, arquivoUrl));
+          } catch (e) {
+            if (!e || e.code !== "storage/object-not-found") throw e;
+            // O arquivo já não existia — segue para apagar o registro.
+          }
         }
-        await updateDoc(doc(db, "registros", registroId), { reciboUrl: deleteField() });
+        await deleteDoc(doc(db, "registros", registroId));
         await carregarTudo(true);
       } catch (e) {
-        window.alert("Não foi possível excluir o arquivo. " + (e && e.message ? e.message : "Tente novamente."));
+        window.alert("Não foi possível excluir. " + (e && e.message ? e.message : "Tente novamente."));
         await carregarTudo(true);
       }
     }
