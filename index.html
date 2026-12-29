@@ -252,7 +252,7 @@
     .btn-acento { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .btn-largo { width: 100%; }
 
-    /* Botão de excluir órfão (só na seção Órfãos) */
+    /* Botão de excluir (órfãos e igrejas) */
     .btn-excluir {
       margin-top: 8px;
       height: 32px;
@@ -270,6 +270,24 @@
     }
     .btn-excluir:active { transform: scale(0.97); }
     .btn-excluir:disabled { opacity: 0.55; cursor: default; }
+
+    /* Linha da igreja: o botão de abrir ocupa a linha e o Excluir fica ao lado */
+    .linha-abrir {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .linha-abrir:active { opacity: 0.6; }
+    .btn-excluir-igreja { margin-top: 0; flex-shrink: 0; }
 
     /* ---------- Avisos ---------- */
     .aviso {
@@ -1076,7 +1094,8 @@
       return lista
         .map((ig) => {
           return (
-            '<button type="button" class="linha" data-abrir-igreja="' + esc(ig.id) + '">' +
+            '<div class="linha">' +
+            '<button type="button" class="linha-abrir" data-abrir-igreja="' + esc(ig.id) + '">' +
             '<div class="avatar">' + esc(iniciais(ig.nome)) + "</div>" +
             '<div class="corpo">' +
             '<div class="titulo">' + esc(ig.nome) + "</div>" +
@@ -1088,7 +1107,9 @@
             "</div>" +
             '<div class="lateral"><div class="valor">' + dinheiro.format(ig.saldo) + '</div><div class="meta">saldo</div></div>' +
             '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>' +
-            "</button>"
+            "</button>" +
+            '<button type="button" class="btn-excluir btn-excluir-igreja" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button>' +
+            "</div>"
           );
         })
         .join("");
@@ -1096,7 +1117,7 @@
 
     function renderIgrejas(prep) {
       let html = '<h1 class="titulo-pagina">Igrejas</h1>';
-      html += '<p class="subtitulo-pagina">Toque numa igreja para ver membros, saldo e status.</p>';
+      html += '<p class="subtitulo-pagina">Toque numa igreja para ver membros, saldo e status. O botão “Excluir” apaga a igreja e tudo que tem nela, na hora.</p>';
       html += '<div class="busca"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="buscaIgreja" placeholder="Buscar por nome" value="' + esc(filtros.igrejaBusca) + '" /></div>';
       html += '<div class="filtros">';
       const opcoes = [
@@ -1161,6 +1182,9 @@
           })
           .join("") + "</div>";
       }
+
+      html += '<div class="titulo-secao">Excluir igreja</div>';
+      html += '<div class="painel"><div class="linha"><div class="corpo"><div class="titulo">Excluir esta igreja</div><div class="detalhe">Apaga a igreja e tudo que tem nela: lançamentos, caixinhas, membros, despesas fixas, caixas QR, relatórios compartilhados e arquivos. Imediato, sem volta.</div></div><div class="lateral"><button type="button" class="btn-excluir" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button></div></div></div>';
 
       return html;
     }
@@ -1310,10 +1334,8 @@
         btn.onclick = () => mostrarSecao(btn.getAttribute("data-ir"));
       });
 
-      // Abrir detalhe da igreja
-      tela.querySelectorAll("[data-abrir-igreja]").forEach((btn) => {
-        btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
-      });
+      // Abrir detalhe e excluir igreja
+      ligarBotoesIgreja();
 
       // Excluir órfão (só na seção Órfãos)
       tela.querySelectorAll("[data-excluir-orfao]").forEach((btn) => {
@@ -1328,7 +1350,7 @@
           filtros.igrejaBusca = buscaIgreja.value;
           const lista = document.getElementById("listaIgrejas");
           if (lista) lista.innerHTML = renderListaIgrejas(prepararDados());
-          ligarAbrirIgreja();
+          ligarBotoesIgreja();
         };
       }
       tela.querySelectorAll("[data-filtro-igreja]").forEach((btn) => {
@@ -1362,13 +1384,129 @@
       });
     }
 
-    function ligarAbrirIgreja() {
+    function ligarBotoesIgreja() {
       tela.querySelectorAll("[data-abrir-igreja]").forEach((btn) => {
         btn.onclick = () => abrirDetalheIgreja(btn.getAttribute("data-abrir-igreja"));
+      });
+      tela.querySelectorAll("[data-excluir-igreja]").forEach((btn) => {
+        btn.onclick = () =>
+          excluirIgrejaPainel(btn.getAttribute("data-excluir-igreja"), btn.getAttribute("data-nome"), btn);
       });
     }
 
     /* ---------- Carregamento ---------- */
+
+    // URL da função `excluirIgreja` (mesma que o app usa em
+    // `src/utils/church.js`): exclusão imediata e completa, no servidor.
+    const URL_EXCLUIR_IGREJA = "https://excluirigreja-3k7ecdoztq-uc.a.run.app";
+
+    // Exclui uma igreja e TUDO que tem nela, na hora e sem volta.
+    // 1. O servidor apaga todas as coleções da igreja (lançamentos,
+    //    caixinhas, membros, despesas fixas, caixas QR, produtos QR,
+    //    lixeira, gastos projetados, acessos QR e a configuração do
+    //    caixa QR), o documento da igreja por último, e grava a
+    //    auditoria em `auditoriaExclusoes`. Só um admin da igreja
+    //    consegue — o servidor valida o login e o papel, e devolve
+    //    403 para quem não é admin (nada é apagado nesse caso).
+    // 2. Depois o painel apaga o que o servidor não apaga: os
+    //    relatórios compartilhados da igreja (documento e PDF) e os
+    //    arquivos de comprovante dos lançamentos dela.
+    // Os arquivos e as partilhas são levantados do cache ANTES da
+    // chamada ao servidor, porque depois dela os registros já sumiram.
+    // Se uma execução anterior parou no meio, repetir é seguro: a
+    // rotina do servidor é idempotente.
+    async function excluirIgrejaPainel(igrejaId, nomeIgreja, btn) {
+      if (!igrejaId) return;
+      const nome = nomeIgreja || "esta igreja";
+      const qtdMembros = cache.membros.filter((m) => m.igrejaId === igrejaId).length;
+      const qtdRegistros = cache.registros.filter((r) => r.igrejaId === igrejaId).length;
+      if (
+        !window.confirm(
+          "Excluir a igreja \"" + nome + "\" e TUDO que tem nela?\n\n" +
+            qtdMembros + " membro(s) · " + qtdRegistros + " lançamento(s)\n\n" +
+            "A exclusão é imediata e não tem volta: apaga a igreja, os lançamentos, as caixinhas, os membros, as despesas fixas, os caixas QR, os relatórios compartilhados e os arquivos de comprovante.\n\n" +
+            "Só funciona se você for administrador desta igreja."
+        )
+      ) {
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Excluindo…";
+      try {
+        const recibos = cache.registros
+          .filter(
+            (r) =>
+              r.igrejaId === igrejaId &&
+              typeof r.reciboUrl === "string" &&
+              (r.reciboUrl.indexOf("http") === 0 || r.reciboUrl.indexOf("gs://") === 0)
+          )
+          .map((r) => r.reciboUrl);
+        const partilhas = cache.partilhas.filter((p) => p.igrejaId === igrejaId);
+
+        const user = auth.currentUser;
+        if (!user) throw new Error("Faça login para excluir a igreja.");
+        const token = await user.getIdToken();
+        const resposta = await fetch(URL_EXCLUIR_IGREJA, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+          },
+          body: JSON.stringify({ igrejaId: String(igrejaId) }),
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (!resposta.ok) {
+          throw new Error(
+            dados && dados.erro ? dados.erro : "Não foi possível excluir a igreja."
+          );
+        }
+
+        let arquivosApagados = 0;
+        let arquivosFalhos = 0;
+        for (const p of partilhas) {
+          try {
+            await deleteDoc(doc(db, "relatoriosCompartilhados", p.id));
+            if (p.arquivoPath) {
+              try {
+                await deleteObject(ref(storage, p.arquivoPath));
+                arquivosApagados++;
+              } catch (e) {
+                if (!e || e.code !== "storage/object-not-found") arquivosFalhos++;
+              }
+            }
+          } catch (e) {
+            arquivosFalhos++;
+          }
+        }
+        for (const url of recibos) {
+          try {
+            await deleteObject(ref(storage, url));
+            arquivosApagados++;
+          } catch (e) {
+            if (!e || e.code !== "storage/object-not-found") arquivosFalhos++;
+          }
+        }
+
+        await carregarTudo(true);
+        window.alert(
+          "Igreja \"" + nome + "\" excluída.\n\n" +
+            (dados.totalExcluidos != null
+              ? dados.totalExcluidos + " documento(s) apagado(s) no servidor."
+              : "") +
+            (arquivosApagados
+              ? "\n" + arquivosApagados + " arquivo(s) apagado(s) do armazenamento."
+              : "") +
+            (arquivosFalhos
+              ? "\n" + arquivosFalhos + " arquivo(s) não puderam ser apagados."
+              : "")
+        );
+      } catch (e) {
+        window.alert(
+          "Não foi possível excluir. " + (e && e.message ? e.message : "Tente novamente.")
+        );
+        await carregarTudo(true);
+      }
+    }
 
     // Exclui um lançamento órfão: apaga o arquivo de comprovante dele
     // no Storage (se houver) e apaga o documento do registro. O item
