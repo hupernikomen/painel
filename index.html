@@ -1410,8 +1410,10 @@
     //    lixeira, gastos projetados, acessos QR e a configuração do
     //    caixa QR), o documento da igreja por último, e grava a
     //    auditoria em `auditoriaExclusoes`. Só um admin da igreja
-    //    consegue — o servidor valida o login e o papel, e devolve
-    //    403 para quem não é admin (nada é apagado nesse caso).
+    //    consegue — ou quem tiver a permissão de desenvolvedor
+    //    `excluirIgreja` (coleção `permissoesDev`). O servidor valida
+    //    o login e o papel, e devolve 403 para quem não é admin nem
+    //    dev (nada é apagado nesse caso).
     // 2. Depois o painel apaga o que o servidor não apaga: os
     //    relatórios compartilhados da igreja (documento e PDF) e os
     //    arquivos de comprovante dos lançamentos dela.
@@ -1429,7 +1431,7 @@
           "Excluir a igreja \"" + nome + "\" e TUDO que tem nela?\n\n" +
             qtdMembros + " membro(s) · " + qtdRegistros + " lançamento(s)\n\n" +
             "A exclusão é imediata e não tem volta: apaga a igreja, os lançamentos, as caixinhas, os membros, as despesas fixas, os caixas QR, os relatórios compartilhados e os arquivos de comprovante.\n\n" +
-            "Só funciona se você for administrador desta igreja."
+            "Só funciona se você for administrador desta igreja ou tiver permissão de desenvolvedor."
         )
       ) {
         return;
