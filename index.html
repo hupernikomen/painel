@@ -1112,7 +1112,11 @@
             '<div class="lateral"><div class="valor">' + dinheiro.format(ig.saldo) + '</div><div class="meta">saldo</div></div>' +
             '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>' +
             "</button>" +
-            '<button type="button" class="btn-excluir btn-excluir-igreja" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button>' +
+            // Igreja Premium (pagou R$ 14,90) nao pode ser excluida por
+            // aqui: o botao nem aparece.
+            (ig.relatorioModo === "PREMIUM"
+              ? ""
+              : '<button type="button" class="btn-excluir btn-excluir-igreja" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button>') +
             "</div>"
           );
         })
@@ -1121,7 +1125,7 @@
 
     function renderIgrejas(prep) {
       let html = '<h1 class="titulo-pagina">Igrejas</h1>';
-      html += '<p class="subtitulo-pagina">Toque numa igreja para ver membros, saldo e status. O botão “Excluir” apaga a igreja e tudo que tem nela, na hora.</p>';
+      html += '<p class="subtitulo-pagina">Toque numa igreja para ver membros, saldo e status. O botão “Excluir” apaga a igreja e tudo que tem nela, na hora. Igrejas Premium não têm o botão — não podem ser excluídas por aqui.</p>';
       html += '<div class="busca"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="buscaIgreja" placeholder="Buscar por nome" value="' + esc(filtros.igrejaBusca) + '" /></div>';
       html += '<div class="filtros">';
       const opcoes = [
@@ -1187,8 +1191,12 @@
           .join("") + "</div>";
       }
 
-      html += '<div class="titulo-secao">Excluir igreja</div>';
-      html += '<div class="painel"><div class="linha"><div class="corpo"><div class="titulo">Excluir esta igreja</div><div class="detalhe">Apaga a igreja e tudo que tem nela: lançamentos, caixinhas, membros, despesas fixas, caixas QR, relatórios compartilhados e arquivos. Imediato, sem volta.</div></div><div class="lateral"><button type="button" class="btn-excluir" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button></div></div></div>';
+      // Igreja Premium (pagou R$ 14,90) nao pode ser excluida por aqui:
+      // a secao nem aparece.
+      if (ig.relatorioModo !== "PREMIUM") {
+        html += '<div class="titulo-secao">Excluir igreja</div>';
+        html += '<div class="painel"><div class="linha"><div class="corpo"><div class="titulo">Excluir esta igreja</div><div class="detalhe">Apaga a igreja e tudo que tem nela: lançamentos, caixinhas, membros, despesas fixas, caixas QR, relatórios compartilhados e arquivos. Imediato, sem volta.</div></div><div class="lateral"><button type="button" class="btn-excluir" data-excluir-igreja="' + esc(ig.id) + '" data-nome="' + esc(ig.nome) + '">Excluir</button></div></div></div>';
+      }
 
       return html;
     }
